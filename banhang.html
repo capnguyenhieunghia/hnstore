@@ -53,8 +53,13 @@ button{min-height:44px;transition:transform .12s}button:active{transform:scale(.
 #s4 #msgs{flex:1;height:auto;min-height:0;overflow:auto;width:100%;max-width:820px;margin:0 auto}#s4 .ln{animation:pop .2s}
 #s4 #sf{background:#fff;padding:10px 10px calc(10px + env(safe-area-inset-bottom,0px))}#msg:focus{background:#F5F8FF}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-</style><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&display=swap" rel="stylesheet"></head><body>
-<header><b id="hn">Bán hàng</b><button id="ad" hidden>Quản trị</button><button id="out" hidden>Thoát</button></header>
+.r>.av{flex:0 0 40px;height:40px}.r>.av+span{flex:1;min-width:0}.quick{display:flex;gap:8px;padding:8px 10px;background:#fff;overflow-x:auto}.quick button{flex:none;border-radius:99px}
+</style><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&display=swap" rel="stylesheet"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231547C9'/%3E%3Ctext x='32' y='43' font-family='Arial' font-size='30' font-weight='bold' text-anchor='middle' fill='%23FFC531'%3EHN%3C/text%3E%3C/svg%3E">
+<style>#ldg{position:fixed;left:0;top:0;height:4px;width:100%;z-index:999;pointer-events:none;background:linear-gradient(90deg,transparent,#FFC531,#1547C9,transparent) 0 0/50% 100% no-repeat;animation:ldg 1s linear infinite;display:none}@keyframes ldg{from{background-position:-100% 0}to{background-position:200% 0}}button.ld{opacity:.7;pointer-events:none}button.ld::after{content:'';display:inline-block;width:14px;height:14px;margin-left:8px;vertical-align:-2px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .7s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}</style>
+<script>(()=>{let n=0;const quiet=/^(ping|pending|me|jobList|chatList|supList|noteList)$/,bar=document.createElement('div');bar.id='ldg';
+window.track=(a,p)=>{if(quiet.test(a))return p;const el=document.activeElement,f=el&&el.closest('form'),b=el&&el.closest('button')||f&&f.querySelector('button:not([type=button])');if(!bar.parentNode)document.body.appendChild(bar);n++;bar.style.display='block';if(b)b.classList.add('ld');return p.finally(()=>{if(!--n)bar.style.display='none';if(b)b.classList.remove('ld')})}})();</script>
+</head><body>
+<header><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231547C9'/%3E%3Ctext x='32' y='43' font-family='Arial' font-size='30' font-weight='bold' text-anchor='middle' fill='%23FFC531'%3EHN%3C/text%3E%3C/svg%3E" alt="Logo" width="36" height="36" style="flex:none"><b id="hn">Bán hàng</b><button id="ad" hidden>Quản trị</button><button id="out" hidden>Thoát</button></header>
 <main>
 <form id="lg" class="c" hidden><h3>Đăng nhập nhân viên</h3><p><input name="id" placeholder="Tên đăng nhập" required autocomplete="username"></p><p><input name="password" type="password" placeholder="Mật khẩu" required autocomplete="current-password"></p><button class="p w">Đăng nhập</button></form>
 <div id="ap" hidden>
@@ -66,7 +71,7 @@ button{min-height:44px;transition:transform .12s}button:active{transform:scale(.
 </section>
 <section id="s2" hidden><div class="c"><input id="find" placeholder="Mã đơn, mã phiếu, SĐT, tên khách, sản phẩm…"><div class="tabs chips"><button data-k="Tất cả">Tất cả</button><button data-k="Sản phẩm">Sản phẩm</button><button data-k="Đơn">Đơn</button><button data-k="Khách">Khách</button><button data-k="Phiếu">Phiếu</button></div><select id="st"><option value="">Mọi trạng thái</option></select></div><div id="list"></div></section>
 <section id="s3" hidden></section>
-<section id="s4" hidden><div class="bar"><button id="back" type="button">Quay lại</button><b id="ct">Tin nhắn</b></div><div class="seg"><button id="mk" type="button">Khách hàng</button><button id="mn" type="button">Nội bộ</button></div><div id="msgs"></div><form id="sf" class="r"><input id="msg" placeholder="Nhập tin nhắn…" autocomplete="off" maxlength="1000"><button class="p">Gửi</button></form></section>
+<section id="s4" hidden><div class="bar"><button id="back" type="button">Quay lại</button><b id="ct">Tin nhắn</b></div><div class="seg"><button id="mk" type="button">Khách hàng</button><button id="mn" type="button">Nội bộ</button></div><div id="msgs"></div><div class="quick" id="qk" hidden><button type="button" data-q="@homnay">Tổng hợp hôm nay</button><button type="button" data-q="@nhac @">Nhắc việc</button><button type="button" id="qimg">Gửi ảnh</button></div><form id="sf" class="r"><input id="msg" placeholder="Nhập tin nhắn…" autocomplete="off" maxlength="1000"><button class="p">Gửi</button></form></section>
 <section id="s5" hidden></section>
 <section id="s6" hidden><div class="tabs chips"><button id="l1">Lịch hẹn</button><button id="l2">Giao hàng</button><button id="l3">Đổi trả, bảo hành</button></div><div id="ll"></div></section>
 </div></main><div id="m"><div id="mb"></div></div><div id="t"></div>
@@ -77,7 +82,8 @@ const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>(
 let token='';try{token=JSON.parse(localStorage.getItem('tk'))||''}catch(e){}
 let R=[],M=[],kind='Tất cả',P=[],O=[],C={},cart={},user=null,stream=null,last='',lt=0;
 const ready=fetch('index.html',{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/let EP\s*=[^\n]*?(https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec)/);if(m)EP=m[1]}).catch(()=>{});
-const api=async(action,d={})=>{await ready;const j=await(await fetch(EP,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,token,...d})})).json();if(!j.ok)throw new Error(j.error);return j};
+const api=(a,d)=>track(a,api1(a,d));
+const api1=async(action,d={})=>{await ready;const j=await(await fetch(EP,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,token,...d})})).json();if(!j.ok)throw new Error(j.error);return j};
 const toast=m=>{const t=$('#t');t.textContent=m;t.style.display='block';clearTimeout(toast.x);toast.x=setTimeout(()=>t.style.display='none',3000)};
 const modal=h=>{$('#mb').innerHTML=h;$('#m').classList.add('on')},close=()=>$('#m').classList.remove('on');
 const unit=p=>Number(p.sale)>0&&Number(p.sale)<Number(p.price)?Number(p.sale):Number(p.price);
@@ -138,6 +144,7 @@ function openRep(id){const r=R.find(x=>x.id===id);if(!r)return toast('Không tì
  if(!paid&&Number(r.cost)>0)bind($('#mb'),async(method,proof)=>{await api('payRepair',{id:r.id,method,proof});await load();search();close();toast('Thanh toán thành công')})}
 function openOrder(id){const o=O.find(x=>x.id===id);if(!o)return toast('Không tìm thấy đơn '+id);
  const due=o.payStatus==='Chưa thanh toán'&&!['Đã hủy','Trả hàng/hoàn tiền'].includes(o.status);if(!due)return receipt(o);
+ if(o.status==='Chờ xác nhận'){modal(`<h3>${esc(o.id)}</h3><p>Đơn chưa được xác nhận nên chưa thu tiền được.</p><button class="p w" id="okd">Xác nhận đơn</button><button class="w" data-close>Đóng</button>`);$('#okd').onclick=async()=>{try{await api('setOrder',{id:o.id,status:'Đã xác nhận'});await load();search();openOrder(id)}catch(x){toast(x.message)}};return}
  modal(`<h3>${esc(o.id)}</h3><p>${esc(o.name)} · ${esc(o.phone)}<br>${esc(o.address)}</p>${JSON.parse(o.items).map(i=>`<div class="li">${esc(i.name)} x${Number(i.qty)}</div>`).join('')}<div class="tot">${vnd(o.total)}</div>${payBox(Number(o.total),o.id,'Xác nhận đã thu tiền')}<button class="w" data-close>Đóng</button>`);
  bind($('#mb'),async(method,proof)=>{await api('payOrder',{id:o.id,method,proof});await load();search();receipt(O.find(x=>x.id===id));toast('Thanh toán thành công')})}
 function tab(n){if(n===4&&cur!==4)prev=cur;cur=n;document.body.style.overflow=n===4?'hidden':'';shown='';[1,2,3,4,5,6].forEach(i=>{$('#s'+i).hidden=n!==i;$('#t'+i).className=n===i?'p':''});if(n!==1)stop();if(n===2)load().then(search).catch(e=>toast(e.message));if(n===3)jobs();if(n===4)chat(true);if(n===5)notes();if(n===6)plan()}
@@ -164,6 +171,7 @@ async function claims(el){const r=await api('pending');if(sub!==3)return;
   $('#rf').onsubmit=async e=>{e.preventDefault();const f=e.target;try{await api('returnAdd',Object.fromEntries(new FormData(f)));close();toast('Đã gửi admin duyệt');plan()}catch(x){toast(x.message)}}}}
 $('#ll').addEventListener('click',async e=>{const x=e.target.closest('[data-ack],[data-rs]');if(!x)return;x.disabled=true;try{await api(x.dataset.ack?'returnAck':'setReturn',x.dataset.ack?{id:x.dataset.ack}:{id:x.dataset.rs,status:x.dataset.v});toast('Đã cập nhật');plan()}catch(er){x.disabled=false;toast(er.message)}});
 let waiting=0;async function alerts(){if(!user||$('#ap').hidden||document.hidden)return;try{const r=await api('pending'),n=r.books+r.repairs.length+r.returns.filter(x=>!x.ack).length;badge(6,n);if(n>waiting){toast('Có yêu cầu mới ở tab Lịch');beep()}waiting=n}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden||!user||$('#ap').hidden)return;load().then(()=>{if(cur===2)search()}).catch(()=>{});chat();jobs();if(cur===5)notes();if(cur===6)plan();alerts()});
 setInterval(alerts,45000);setTimeout(alerts,4000);
 $('#ll').addEventListener('click',async e=>{const x=e.target.closest('[data-bk],[data-ship],[data-hold]');if(!x)return;const d=x.dataset;if(d.hold)return holdBox(d.hold);if(['Đã hủy','Khách không đến'].includes(d.st)&&x.dataset.sure!=='1'){d.sure='1';x.textContent='Bấm lần nữa để chắc chắn';return}x.disabled=true;try{const r=await api(d.ship?'setOrder':'bookSet',d.ship?{id:d.ship,status:d.nx}:{id:d.bk,status:d.st,depositOk:!!d.dep});toast('Đã cập nhật');if(d.st==='Hoàn thành'&&(r.released.length||r.deposit)){bookRef=r.deposit?{id:d.bk,deposit:r.deposit}:null;await load();r.released.forEach(h=>{const k=h.variant?h.sku+'|'+h.variant:h.sku;cart[k]=(cart[k]||0)+Number(h.qty)});tab(1);draw();toast('Đã đưa hàng vào giỏ, hãy thu tiền')}else plan()}catch(er){x.disabled=false;toast(er.message)}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-k],[data-rp],[data-kh],[data-add],[data-dec],[data-o],[data-close],[data-print]');if(!b)return;const d=b.dataset;
@@ -194,13 +202,15 @@ async function chat(end){const want=mode+cid;try{
  const unread=g.messages.filter(m=>m.uid!==user.id&&new Date(m.time)>seen).length;badge(4,unread+wait.length);
  $('#mk').textContent='Khách hàng'+(wait.length?` (${wait.length})`:'');$('#mn').textContent='Nội bộ'+(unread?` (${unread})`:'');
  if(cur!==4||want!==mode+cid)return;
- const list=mode==='k'&&!cid;$('#sf').hidden=list||(mode==='k'&&!s);$('#ct').textContent=mode==='n'?'Nhóm nội bộ':cid?cname:'Tin nhắn khách';$('#mk').className=mode==='k'?'p':'';$('#mn').className=mode==='n'?'p':'';
+ const list=mode==='k'&&!cid;$('#sf').hidden=list||(mode==='k'&&!s);$('#ct').textContent=mode==='n'?'Nhóm nội bộ':cid?cname:'Tin nhắn khách';$('#qk').hidden=mode!=='n';$('#mk').className=mode==='k'?'p':'';$('#mn').className=mode==='n'?'p':'';
  const h=list?(s?th.map(t=>`<div class="c r hit" data-cid="${esc(t.cid)}" data-n="${esc(t.name)}"><span class="av">${esc(String(t.name||'?').charAt(0).toUpperCase())}</span><span><b>${esc(t.name)}</b><br><small>${esc(String(t.last).slice(0,60))}</small></span>${wait.includes(t)?'<i class="bd out">Chờ trả lời</i>':''}</div>`).join('')||'<p>Chưa có khách nhắn tin.</p>':'<p>Tài khoản này chưa có quyền chat với khách.</p>')
   :mode==='k'?(s?s.messages.map(m=>{let o=null;try{o=JSON.parse(m.offer)}catch(e){}return bub(m.from!=='c',m.from==='c'?m.cname:m.sname||'Shop',m.time,link(m.text)+(o?`<br><b>Đơn đề xuất ${vnd(o.total)}</b>`:''))}).join(''):'')
   :g.messages.map(m=>bub(m.uid===user.id,m.name,m.time,(/^https:\/\//.test(m.image)?`<img src="${esc(m.image)}" alt="">`:'')+esc(m.text))).join('')||'<p>Chưa có tin nhắn.</p>';
  const box=$('#msgs'),near=box.scrollHeight-box.scrollTop-box.clientHeight<80;if(h!==shown){box.innerHTML=shown=h;if(!list&&(end||near))box.scrollTop=box.scrollHeight}
  }catch(e){if(cur===4)fail($('#msgs'),e)}}
 const go=(m,c='',n='')=>{mode=m;cid=c;cname=n;shown='';$('#sf').hidden=true;$('#msgs').innerHTML='<p>Đang tải…</p>';chat(true)};
+$('#qk').onclick=e=>{const x=e.target.closest('[data-q]');if(!x)return;const i=$('#msg');i.value=x.dataset.q;i.focus();if(x.dataset.q==='@homnay')$('#sf').requestSubmit()};
+$('#qimg').onclick=()=>{const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=()=>{const img=new Image(),f=i.files[0];if(!f)return;img.onload=async()=>{const c=document.createElement('canvas'),k=Math.min(1,1200/Math.max(img.width,img.height));c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(img.src);try{const url=(await api('upload',{data:c.toDataURL('image/jpeg',.8).split(',')[1],mime:'image/jpeg',name:'chat'+Date.now()})).url;await api('chatSend',{text:'Ảnh',image:url});chat(true)}catch(x){toast(x.message)}};img.src=URL.createObjectURL(f)};i.click()};
 $('#mk').onclick=()=>go('k');$('#mn').onclick=()=>go('n');
 $('#back').onclick=()=>mode==='k'&&cid?go('k'):tab(prev);
 $('#msgs').onclick=e=>{const t=e.target.closest('[data-cid]');if(t)go('k',t.dataset.cid,t.dataset.n)};
