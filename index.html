@@ -268,6 +268,13 @@ window.custPicker=(before,f)=>{const d=document.createElement('div');d.className
 #gf input[type=checkbox]{appearance:none;width:44px!important;height:26px;border-radius:99px;background:radial-gradient(circle at 13px 13px,#fff 10px,transparent 11px) #CBD5E1;cursor:pointer;margin:0;padding:0}
 #gf input[type=checkbox]:checked{background:radial-gradient(circle at 31px 13px,#fff 10px,transparent 11px) #B45309}
 </style>
+<script>(()=>{const e2=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+async function open(){let P;try{P=(await api('adminData')).products||[]}catch(e){return alert(e.message)}
+ const list=n=>P.map(p=>`<label style="display:block;padding:6px 0"><input type="checkbox" name="${n}" value="${e2(p.sku)}" style="width:auto"> ${e2(p.name)} <small>(còn ${Number(p.stock)})</small></label>`).join('');
+ const d=document.createElement('div');d.id='no';d.innerHTML=`<form><b>Gắn quà tặng cho nhiều sản phẩm</b><div class="gfl"><b>1. Chọn quà</b><div style="max-height:180px;overflow:auto">${list('g')}</div></div><div class="gfl" style="margin-top:10px"><b>2. Chọn sản phẩm được tặng</b><div style="max-height:180px;overflow:auto">${list('s')}</div></div><label style="display:block;margin-top:8px"><input type="checkbox" name="r" style="width:auto"> Thay toàn bộ quà cũ</label><button type="submit">Lưu quà tặng</button><button type="button" id="gx2">Đóng</button></form>`;
+ document.body.append(d);d.querySelector('#gx2').onclick=()=>d.remove();
+ d.querySelector('form').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),skus=f.getAll('s'),gifts=f.getAll('g');if(!skus.length||(!gifts.length&&!f.get('r')))return alert('Chọn quà và sản phẩm');try{await api('giftBulk',{skus,gifts,replace:!!f.get('r')});d.remove();alert('Đã lưu quà tặng')}catch(x){alert(x.message)}}}
+let fab;setInterval(()=>{const ok=window.S&&S.user&&['admin','manager'].includes(S.user.role);if(ok&&!fab){fab=document.createElement('button');fab.textContent='Quà tặng';fab.style.cssText='position:fixed;right:14px;bottom:248px;z-index:40;background:#be185d;color:#fff;border:0;border-radius:99px;padding:12px 18px;font-weight:700';fab.onclick=()=>{if(!document.getElementById('no'))open()};document.body.append(fab)}else if(!ok&&fab){fab.remove();fab=null}},1500)})();</script>
 <script>(()=>{let n=0;const quiet=/^(ping|pending|me|jobList|chatList|supList|noteList)$/,bar=document.createElement('div');bar.id='ldg';
 window.track=(a,p)=>{if(quiet.test(a))return p;const el=document.activeElement,f=el&&el.closest('form'),b=el&&el.closest('button')||f&&f.querySelector('button:not([type=button])');if(!bar.parentNode)document.body.appendChild(bar);n++;bar.style.display='block';if(b)b.classList.add('ld');return p.finally(()=>{if(!--n)bar.style.display='none';if(b)b.classList.remove('ld')})}})();</script>
 </head><body>
@@ -995,6 +1002,34 @@ const pform9=pform;pform=function(sku){pform9(sku);const p=S.A.products.find(x=>
  const pick9=(name,title,note)=>{const on1=codes(p[name]);return `<label>${title}</label><small class="mut">${note}</small><input type="hidden" name="${name}" value="${esc(on1.join(','))}"><div class="pickl">${S.A.products.filter(x=>x.sku!==sku).map(x=>`<label><input type="checkbox" data-pk="${name}" value="${esc(x.sku)}" ${on1.includes(String(x.sku))?'checked':''}> ${esc(x.name)} (${vars(x).length?vars(x).length+' phân loại, ':''}tồn ${Number(x.stock)})</label>`).join('')}</div>`};
  f.lastElementChild.insertAdjacentHTML('beforebegin',pick9('gifts','Quà tặng kèm','Tự thêm vào đơn với giá 0đ. Quà có thể đặt trạng thái Ẩn để không bán lẻ.')+pick9('accessories','Phụ kiện mua kèm','Khách chọn thêm, tính theo giá bán. Chỉ hiện phụ kiện đang hiển thị.'));
  f.addEventListener('change',e=>{const n=e.target.dataset.pk;if(n)f.elements[n].value=[...f.querySelectorAll(`[data-pk="${n}"]:checked`)].map(x=>x.value).join(',')})};
+/* giao diện theo mẫu: một bộ dựng duy nhất cho trang chủ và chi tiết */
+const HEART='<svg viewBox="0 0 24 24"><path d="M12 21C5 16 3 12.5 3 9a4.5 4.5 0 0 1 9-1 4.5 4.5 0 0 1 9 1c0 3.5-2 7-9 12z"/></svg>';
+const pcard=p=>{const sale=unit(p)<Number(p.price),w=LS.g('wl',[]).includes(p.sku);return `<div class="product-card"><div class="product-thumb" data-a="open" data-s="${esc(p.sku)}"><div class="thumb-badges">${sale?`<span class="badge badge-red">-${Math.round(100-unit(p)/p.price*100)}%</span>`:''}${(p.giftInfo||[]).length?'<span class="badge badge-green">Có quà</span>':''}</div><button class="wish-btn ${w?'active':''}" data-a="wish" data-s="${esc(p.sku)}" aria-label="Yêu thích">${HEART}</button>${tile(p)}</div><div class="product-cat">${esc(p.category||'')}</div><div class="product-name" data-a="open" data-s="${esc(p.sku)}">${esc(p.name)}</div><div class="product-meta">${p.rn?`<span class="star-text">★ ${p.rating}</span> <span>•</span> `:''}<span>${p.stock>0?'Còn '+Number(p.stock):'Hết hàng'}</span></div><div class="price-row"><span class="price-now">${vnd(unit(p))}</span>${sale?`<span class="price-old">${vnd(p.price)}</span>`:''}</div><div class="card-actions"><button class="btn g s" data-a="open" data-s="${esc(p.sku)}">Xem nhanh</button><button class="btn s" data-a="add" data-s="${esc(p.sku)}" ${p.stock>0?'':'disabled'} aria-label="Thêm vào giỏ">+</button></div></div>`};
+const section=(title,list,extra='')=>list.length?`<section><div class="section-head"><div class="section-title-group"><h2 class="section-title">${title}</h2></div>${extra}</div><div class="product-grid">${list.map(pcard).join('')}</div></section>`:'';
+store=function(){const app=$('#app'),c=S.cfg;document.body.classList.toggle('shut',!!(S.ready&&shut()));
+ if(!S.ready)return app.innerHTML='<div class="sk" style="height:260px;margin-bottom:16px"></div><div class="sk"></div>';
+ if(shut())return app.innerHTML=`<div class="card" style="text-align:center;padding:48px 18px"><h2>Tạm đóng cửa</h2><p>${esc(c.closedMsg||'Vui lòng quay lại sau.')}</p><button class="btn" data-a="account">Đăng nhập quản trị</button></div>`;
+ const q=S.q.toLowerCase(),wl=LS.g('wl',[]),home=!q&&!S.cat&&!S.wish,[lo,hi]=(flt.p||'0-1e12').split('-');
+ let l=S.products.filter(p=>(!S.cat||p.category===S.cat)&&(!S.wish||wl.includes(p.sku))&&(!q||[p.name,p.sku,p.brand].join(' ').toLowerCase().includes(q))&&(!flt.b||p.brand===flt.b)&&unit(p)>=+lo&&unit(p)<+hi);
+ if(flt.s)l=[...l].sort((a,b)=>flt.s==='up'?unit(a)-unit(b):unit(b)-unit(a));
+ const bn=S.banners.length?S.banners:[{title:'Chào mừng đến với '+(c.name||'shop'),sub:'Mua sắm nhanh, bảo hành rõ ràng'}],cats=[...new Set(S.products.map(p=>p.category).filter(Boolean))],flash=Number(c.flashPct)>0&&Date.now()>=Number(c.flashStart)&&Date.now()<Number(c.flashEnd),sale=S.products.filter(p=>unit(p)<Number(p.price)).slice(0,4);
+ const opts=(k,o)=>`<select class="select-sm" data-f="${k}" aria-label="Lọc">${o.map(x=>`<option value="${esc(x[0])}" ${flt[k]===x[0]?'selected':''}>${esc(x[1])}</option>`).join('')}</select>`;
+ app.innerHTML=`<div class="shop">${home?`<div class="hero" style="margin:0">${bn.map((b,i)=>`<div class="sl ${i===S.bn%bn.length?'on':''}" ${b.image?`style="background-image:linear-gradient(90deg,#0008,#0001),url('${esc(b.image)}')!important"`:''}>${b.video?vid(b.video):''}<h2>${esc(b.title)}</h2><p>${esc(b.sub||'')}</p><div><button class="btn g" data-a="shop">Mua sắm ngay</button></div></div>`).join('')}<div class="dots">${bn.length>1?bn.map((_,i)=>`<i class="${i===S.bn%bn.length?'on':''}" data-a="bn" data-i="${i}"></i>`).join(''):''}</div></div>
+ <div class="quick-grid">${[['track','Tra cứu đơn','Theo dõi trạng thái','blue'],['mrep','Bảo hành','Gửi yêu cầu sửa','green'],['datlich','Đặt lịch','Hẹn đến shop','amber'],['spt','Chat','Hỏi nhân viên','purple']].map(x=>`<button class="quick-card" data-a="${x[0]}"><span><span class="quick-title">${x[1]}</span><br><span class="quick-sub">${x[2]}</span></span></button>`).join('')}</div>`:''}
+ <div class="cat-pills cats"><button class="cat-pill ${S.cat||S.wish?'':'active'}" data-a="cat" data-c="">Tất cả</button><button class="cat-pill ${S.wish?'active':''}" data-a="wishf">Yêu thích</button>${cats.map(x=>`<button class="cat-pill ${S.cat===x?'active':''}" data-a="cat" data-c="${esc(x)}">${esc(x)}</button>`).join('')}</div>
+ ${home&&sale.length?`<div class="flash-panel">${section(flash?'Flash sale':'Đang giảm giá',sale,flash?'<span class="countdown">Còn <b class="time-box" id="cd2"></b></span>':'')}</div>`:''}
+ <div class="filter-toolbar"><span>${l.length} sản phẩm</span><div class="filter-group">${opts('b',[['','Thương hiệu'],...[...new Set(S.products.map(p=>p.brand).filter(Boolean))].map(x=>[x,x])])}${opts('p',[['','Mức giá'],['0-500000','Dưới 500.000đ'],['500000-2000000','500.000đ đến 2 triệu'],['2000000-1e12','Trên 2 triệu']])}${opts('s',[['','Sắp xếp'],['up','Giá tăng'],['down','Giá giảm']])}</div></div>
+ ${section(S.wish?'Sản phẩm yêu thích':'Tất cả sản phẩm',l.slice(0,S.n))||'<div class="card mut">Không tìm thấy sản phẩm phù hợp.</div>'}${l.length>S.n?'<button class="btn g" data-a="more">Xem thêm</button>':''}
+ ${home?section('Xem gần đây',LS.g('rv',[]).map(prod).filter(Boolean).slice(0,4)):''}
+ <footer class="ft"><div><b>${esc(c.name)}</b><p>${esc(c.intro||'Bán hàng, bảo hành và sửa chữa.')}</p><p>${esc([c.address,c.hours].filter(Boolean).join(' · '))}</p></div><div><b>Hỗ trợ</b><p><a href="tel:${esc(c.phone||'')}">Gọi ${esc(c.phone||'')}</a></p><p><a href="#" data-a="track">Tra cứu đơn hàng</a></p>${c.address?`<p><a href="https://maps.google.com/?q=${encodeURIComponent(c.mapAddress||c.address)}" target="_blank" rel="noopener">Xem bản đồ</a></p>`:''}</div></footer></div>`;tick()};
+detail=function(sku){const p=prod(sku);if(!p)return toast('Sản phẩm này hiện không bán');LS.s('rv',[sku,...LS.g('rv',[]).filter(x=>x!==sku)].slice(0,8));
+ const im=[p.image,...String(p.images||'').split('\n')].map(x=>String(x||'').trim()).filter(Boolean),vs=vars(p),first=vs.find(v=>Number(v.s)>0),g=p.giftInfo||[],a=codes(p.accessories).map(prod).filter(x=>x&&x.stock>0),info=[['Model',p.model],['Xuất xứ',p.origin],['Đơn vị',p.unit],['Bảo hành',p.warranty?p.warranty+' tháng':''],['Thông số',p.specs]].filter(x=>x[1]);
+ modal(`<div class="product-thumb" id="gm" style="height:240px">${im[0]?`<img src="${esc(im[0])}" alt="" style="object-fit:contain">`:tile(p)}</div>${im.length>1?`<div class="ph2">${im.map(u=>`<img src="${esc(u)}" alt="" data-a="gimg" data-u="${esc(u)}">`).join('')}</div>`:''}<h3 style="margin-top:12px">${esc(p.name)}</h3><div class="price-row"><span class="price-now" style="font-size:22px">${vnd(unit(p))}</span>${unit(p)<Number(p.price)?`<span class="price-old">${vnd(p.price)}</span>`:''}<span class="badge ${p.stock>0?'badge-green':'badge-red'}">${p.stock>0?'Còn '+Number(p.stock):'Hết hàng'}</span></div><p class="mut">${esc(p.desc||'')}</p>
+ ${vs.length?`<b>Phân loại</b><div class="cat-pills">${vs.map(v=>`<button class="variant-pill ${v===first?'active':''}" data-a="vpill" data-s="${esc(v.n)}" ${Number(v.s)<1?'disabled':''}>${esc(v.n)} (${Number(v.s)})</button>`).join('')}</div><select id="dv" hidden>${vs.map(v=>`<option value="${esc(v.n)}" ${v===first?'selected':''}>${esc(v.n)}</option>`).join('')}</select>`:''}
+ ${g.length||a.length?`<div id="xt">${g.length?`<div class="bx gift"><b>Quà tặng kèm</b>${g.map(x=>`<div class="xi"><span>${esc(x.name)} <em>0đ</em></span>${vsel(x,'gsel',x.sku)}</div>`).join('')}</div>`:''}${a.length?`<div class="bx"><b>Phụ kiện mua kèm</b>${a.map(x=>`<div class="xi"><label><input type="checkbox" class="acc" value="${esc(x.sku)}"> ${esc(x.name)} <em>+${vnd(unit(x))}</em></label>${vsel(x,'asel',x.sku)}</div>`).join('')}</div>`:''}</div>`:''}
+ <div style="display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap"><input id="dq" type="number" min="1" value="1" aria-label="Số lượng" style="width:80px"><button class="btn g" data-a="add" data-s="${esc(sku)}" data-d="1" ${p.stock>0?'':'disabled'}>Thêm vào giỏ</button><button class="btn" data-a="buy" data-s="${esc(sku)}" ${p.stock>0?'':'disabled'}>Mua ngay</button><button class="btn g" data-a="close">Đóng</button></div>
+ ${info.map(x=>`<p><b>${x[0]}:</b> ${esc(x[1])}</p>`).join('')}<div id="rv"></div>`);loadReviews(sku)};
+A.vpill=d=>{$('#dv').value=d.s;document.querySelectorAll('[data-a=vpill]').forEach(b=>b.classList.toggle('active',b.dataset.s===d.s))};
 if(!GAS&&!EP)setup();else{store();load();if(S.token)api('me').then(r=>{S.user=r.user;hdr();if(isStaff()){S.view='admin';render()}}).catch(()=>{S.token='';LS.s('tk','')});setTimeout(poll,4000)}
 })();
 </script>
@@ -1166,6 +1201,8 @@ body>.chat #cf2 button{flex:none;border-radius:99px}
 #spp #spm,#spp #spf{padding-left:clamp(12px,3vw,48px);padding-right:clamp(12px,3vw,48px)}#spp .sm{max-width:min(75%,680px)}
 @media(max-width:800px){body>.chat .cm .mg{max-width:88%}body>.chat label{font-size:0}body>.chat select{font-size:13px}}
 </style><style id="softblue">
+.top>img[alt="Logo"]{display:none}.side button,.side a{justify-content:flex-start!important;text-align:left!important}
+body .top #spb{position:static!important;top:auto!important;margin:0!important;align-self:center;transform:none!important;box-shadow:none!important}
 :root{--bg:#f4f8fc;--card:#fff;--ink:#0f172a;--mut:#64748b;--line:#e2e8f0;--pri:#3b82f6;--pri2:#2563eb;--nav:#fff;--r:16px;--sh:0 2px 10px rgba(59,130,246,.06),0 1px 3px rgba(15,23,42,.04)}
 :root[data-theme=dark]{--bg:#0b1120;--card:#131c31;--ink:#f1f5f9;--mut:#94a3b8;--line:#23304c;--pri:#60a5fa;--pri2:#3b82f6;--nav:#131c31}
 body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;font-size:14px;background:var(--bg)}
@@ -1220,4 +1257,101 @@ const run=()=>{document.querySelectorAll('.top [data-a],#bnav [data-a],.quick [d
  document.querySelectorAll('.cats .cat[data-a=cat],.cats .cat[data-a=wishf]').forEach(e=>put(e,cat(e.textContent)));
  document.querySelectorAll('.kp>div,#tb .tl>div').forEach((e,i)=>put(e,['money','chart','box','receipt','users'][i%5]));
  [['#t1','cart'],['#t2','search'],['#t3','list'],['#t4','chat'],['#t5','receipt'],['#cam','camera'],['#out','out'],['#ad','gear']].forEach(([s,n])=>{const e=document.querySelector(s);if(e&&e.tagName==='BUTTON')put(e,n)})};
-new MutationObserver(run).observe(document.body,{childList:true,subtree:true});run()})();</script></body></html>
+new MutationObserver(run).observe(document.body,{childList:true,subtree:true});run()})();</script><style id="tpl">
+:root{--surface:#fff;--surface-soft:#f8fbff;--primary:#3b82f6;--primary-hover:#2563eb;--accent:#60a5fa;--primary-soft:#e0f2fe;--primary-soft-2:#eff6ff;--text:#0f172a;--text-secondary:#334155;--text-muted:#64748b;--border:#e2e8f0;--border-soft:#edf2f7;--success:#10b981;--success-bg:#d1fae5;--success-text:#047857;--warning:#f59e0b;--warning-bg:#fef3c7;--warning-text:#b45309;--danger:#ef4444;--danger-bg:#fee2e2;--danger-text:#b91c1c;--shadow-sm:0 2px 10px rgba(59,130,246,.06);--shadow-md:0 12px 28px -6px rgba(59,130,246,.14);--radius-xs:6px;--radius-sm:10px;--radius-md:16px;--radius-lg:22px;--radius-full:9999px;--transition:all .22s}
+:root[data-theme=dark]{--surface:#131c31;--surface-soft:#17223b;--primary-soft:#1e3a5f;--primary-soft-2:#172542;--text:#f1f5f9;--text-secondary:#cbd5e1;--text-muted:#94a3b8;--border:#23304c;--border-soft:#1b2640}
+.badge{display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: var(--radius-full); font-size: 11px; font-weight: 700; line-height: 1.2; white-space: nowrap;}
+.badge-blue{background: var(--primary-soft); color: var(--primary-hover);}
+body.dark .badge-blue{color: #93c5fd;}
+.badge-green{background: var(--success-bg); color: var(--success-text);}
+.badge-amber{background: var(--warning-bg); color: var(--warning-text);}
+.badge-red{background: var(--danger-bg); color: var(--danger-text);}
+.badge-purple{background: var(--purple-bg); color: var(--purple-text);}
+.quick-grid{display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;}
+.quick-card{background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 15px 16px; display: flex; align-items: center; gap: 12px; text-align: left; box-shadow: var(--shadow-sm); transition: var(--transition);}
+.quick-card:hover{border-color: var(--accent); transform: translateY(-2px); box-shadow: var(--shadow-md);}
+.quick-icon{width: 44px; height: 44px; border-radius: 13px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;}
+.quick-icon.blue{background: var(--primary-soft); color: var(--primary);}
+.quick-icon.amber{background: var(--warning-bg); color: var(--warning);}
+.quick-icon.green{background: var(--success-bg); color: var(--success);}
+.quick-icon.purple{background: var(--purple-bg); color: var(--purple);}
+.quick-title{font-size: 13px; font-weight: 700; color: var(--text);}
+.quick-sub{font-size: 11px; color: var(--text-muted); margin-top: 1px;}
+.section{display: flex; flex-direction: column; gap: 14px;}
+.section-head{display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;}
+.section-title-group{display: flex; align-items: center; gap: 10px; flex-wrap: wrap;}
+.section-title{font-size: 18px; font-weight: 800; letter-spacing: -0.015em;}
+.flash-panel{background: linear-gradient(135deg, #eff6ff 0%, #f0f9ff 55%, #ffffff 100%); border: 1px solid #bfdbfe; border-radius: var(--radius-lg); padding: 20px; display: flex; flex-direction: column; gap: 16px; box-shadow: var(--shadow-sm);}
+body.dark .flash-panel{background: linear-gradient(135deg, #172542 0%, #131c31 100%); border-color: #1e3a5f;}
+.countdown{display: inline-flex; align-items: center; gap: 4px; font-weight: 700; font-size: 12px; color: var(--primary);}
+.time-box{min-width: 28px; height: 26px; padding: 0 5px; border-radius: 7px; background: var(--primary); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums;}
+.stock-bar-wrap{display: flex; flex-direction: column; gap: 4px;}
+.stock-bar-bg{height: 7px; border-radius: var(--radius-full); background: var(--primary-soft); overflow: hidden;}
+.stock-bar-fill{height: 100%; border-radius: var(--radius-full); background: linear-gradient(90deg, #3b82f6, #f59e0b); transition: width 0.4s ease;}
+.stock-bar-label{font-size: 10.5px; font-weight: 600; color: var(--text-muted); display: flex; justify-content: space-between;}
+.cat-pills{display: flex; align-items: center; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none;}
+.cat-pills::-webkit-scrollbar{display: none;}
+.cat-pill{flex-shrink: 0; display: inline-flex; align-items: center; gap: 7px; padding: 9px 15px; border-radius: var(--radius-full); background: var(--surface); border: 1px solid var(--border); font-size: 12.5px; font-weight: 600; color: var(--text-secondary); transition: var(--transition);}
+.cat-pill:hover{border-color: var(--primary); color: var(--primary);}
+.cat-pill.active{background: var(--primary); color: #fff; border-color: var(--primary); box-shadow: 0 4px 12px rgba(59, 130, 246, 0.28);}
+.filter-toolbar{display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 10px 14px;}
+.filter-group{display: flex; align-items: center; gap: 8px; flex-wrap: wrap;}
+.select-sm{height: 34px; padding: 0 11px; border-radius: 9px; border: 1px solid var(--border); background: var(--bg); font-size: 12px; font-weight: 600; outline: none; cursor: pointer;}
+.product-grid{display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;}
+.product-card{background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 12px; display: flex; flex-direction: column; gap: 9px; box-shadow: var(--shadow-sm); transition: var(--transition); position: relative;}
+.product-card:hover{border-color: var(--accent); transform: translateY(-3px); box-shadow: var(--shadow-md);}
+.product-thumb{position: relative; height: 150px; border-radius: 12px; display: flex; align-items: center; justify-content: center; cursor: pointer; overflow: hidden; background: linear-gradient(145deg, #eff6ff, #dbeafe); color: var(--primary);}
+body.dark .product-thumb{background: linear-gradient(145deg, #172542, #1e3a5f) !important;}
+.thumb-badges{position: absolute; top: 8px; left: 8px; display: flex; flex-wrap: wrap; gap: 4px; z-index: 2;}
+.wish-btn{position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; border-radius: var(--radius-full); background: rgba(255, 255, 255, 0.9); color: var(--text-muted); display: flex; align-items: center; justify-content: center; box-shadow: var(--shadow-xs); transition: var(--transition); z-index: 2;}
+body.dark .wish-btn{background: rgba(15, 23, 42, 0.78);}
+.wish-btn:hover{transform: scale(1.1); color: var(--danger);}
+.wish-btn.active{color: var(--danger);}
+.product-cat{font-size: 10.5px; font-weight: 700; color: var(--primary); text-transform: uppercase; letter-spacing: 0.04em;}
+.product-name{font-size: 13.5px; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer;}
+.product-name:hover{color: var(--primary);}
+.product-meta{display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--text-muted);}
+.star-text{color: #f59e0b; font-weight: 700;}
+.price-row{display: flex; align-items: baseline; gap: 7px; margin-top: auto;}
+.price-now{font-size: 15px; font-weight: 800; color: var(--primary-hover);}
+body.dark .price-now{color: #60a5fa;}
+.price-old{font-size: 11.5px; color: var(--text-muted); text-decoration: line-through;}
+.card-actions{display: grid; grid-template-columns: 1fr auto; gap: 6px; padding-top: 8px; border-top: 1px dashed var(--border);}
+.qty-ctrl{display: inline-flex; align-items: center; gap: 6px; margin-top: 6px;}
+.qty-btn{width: 24px; height: 24px; border-radius: 6px; background: var(--surface); border: 1px solid var(--border); font-weight: 700; display: flex; align-items: center; justify-content: center;}
+.qty-btn:hover{border-color: var(--primary); color: var(--primary);}
+.variant-pills{display: flex; flex-wrap: wrap; gap: 6px;}
+.variant-pill{padding: 5px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); font-size: 12px; font-weight: 600; transition: var(--transition);}
+.variant-pill.active{border-color: var(--primary); background: var(--primary-soft); color: var(--primary-hover);}
+.quick-replies{display: flex; flex-wrap: wrap; gap: 6px;}
+@media (max-width: 1024px){.product-grid{grid-template-columns: repeat(3, 1fr);}
+}@media (max-width: 768px){.quick-grid{grid-template-columns: repeat(2, 1fr);}
+.product-grid{grid-template-columns: repeat(2, 1fr);}
+}@media (max-width: 480px){.quick-grid{gap: 8px;}
+.quick-card{padding: 11px; gap: 9px;}
+.product-grid{gap: 10px;}
+}.product-card button,.quick-card,.cat-pill,.variant-pill,.wish-btn{cursor:pointer;font:inherit}.product-thumb img{width:100%;height:100%;object-fit:cover}.product-thumb>.ph{font-size:42px}
+.shop{display:flex;flex-direction:column;gap:22px}.cat-pills{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0}.product-name{cursor:pointer}.wish-btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2}.wish-btn.active svg{fill:currentColor}
+.side button.on{background:var(--primary-soft)!important;color:var(--primary-hover)!important}
+.shop .ft{margin:0}@media(max-width:800px){.shop{gap:16px}}
+</style><style id="softblue">
+:root{--bg:#f4f8fc;--card:#fff;--ink:#0f172a;--mut:#64748b;--line:#e2e8f0;--pri:#3b82f6;--pri2:#2563eb;--nav:#fff;--r:22px;--sh:0 12px 28px -14px rgba(59,130,246,.3)}
+[data-theme=dark]{--bg:#0b1120;--card:#131c31;--ink:#f1f5f9;--mut:#94a3b8;--line:#23304c;--nav:#131c31}
+body{background:var(--bg)!important;font-family:-apple-system,"Segoe UI",Roboto,sans-serif!important}
+.top,header{background:var(--card)!important;color:var(--ink)!important;border-bottom:1px solid var(--line)!important;box-shadow:none!important}
+header button,.top .ib{background:var(--card)!important;color:var(--ink)!important;border:1px solid var(--line)!important;border-radius:999px!important}
+.btn,button.p,.w{border-radius:999px}.btn:not(.g):not(.s),button.p{background:var(--pri)!important;border-color:var(--pri)!important;color:#fff!important}
+.card,.c,.pc{border:1px solid var(--line)!important;border-radius:22px!important;box-shadow:var(--sh)!important}
+.side{background:var(--card)!important;border:1px solid var(--line);border-radius:22px!important;box-shadow:var(--sh)}
+.side button,.side a{color:var(--ink)!important;background:none!important;border:0!important;border-radius:14px!important}.side button.on{background:#e0f2fe!important;color:#2563eb!important}
+.tabs{border:1px solid var(--line);border-radius:999px}.tabs button.p{border-radius:999px}
+input,select,textarea{border-radius:14px!important}
+.sbi{width:1.15em;height:1.15em;vertical-align:-.2em;margin-right:.35em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.bx.gift,.gfl{background:linear-gradient(135deg,#eff6ff,#fdf2f8)!important;border:1px dashed #60a5fa!important;border-radius:18px!important;padding:14px!important;color:#0f172a}
+.bx.gift .xi{background:#fff;border-radius:14px;padding:10px;margin-top:8px;box-shadow:0 4px 12px -8px #3b82f6}.bx.gift em{background:#d1fae5;color:#047857;border-radius:99px;padding:1px 8px;font-style:normal;font-weight:700}
+.gtag{display:inline-block;margin-top:6px;background:#fce7f3;color:#be185d;border-radius:99px;padding:2px 10px;font-size:12px;font-weight:700}
+</style>
+<script>(()=>{const P={'📊':'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z','📅':'M4 6h16v15H4zM4 10h16M8 3v5M16 3v5','🛠':'M15 3a6 6 0 00-6 8l-6 6 4 4 6-6a6 6 0 008-6l-4 4-4-4z','🏷':'M3 12V4h8l10 10-8 8zM7 8h.01','📦':'M12 3l8 4v10l-8 4-8-4V7zM4 7l8 4 8-4M12 11v10','🧾':'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6','👥':'M9 4a4 4 0 100 8 4 4 0 000-8zM2 21c1-6 13-6 14 0M17 5a3 3 0 010 6M19 15c2 1 3 3 3 6','👤':'M12 4a4 4 0 100 8 4 4 0 000-8zM4 21c1-6 15-6 16 0','📣':'M3 10v4h4l9 5V5l-9 5zM19 9v6','💬':'M4 5h16v11H9l-5 4z','⚙':'M12 9a3 3 0 100 6 3 3 0 000-6zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2','💼':'M3 8h18v12H3zM9 8V5h6v3','📋':'M6 4h12v17H6zM9 3h6v3H9zM9 11h6M9 15h6','🚪':'M9 4H5v16h4M15 8l4 4-4 4M19 12H9','🧮':'M5 3h14v18H5zM8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01','🛒':'M3 4h2l2 11h11l2-8H6M9 20h.01M17 20h.01','🛍':'M5 8h14l-1 13H6zM9 8V6a3 3 0 016 0v2','✉':'M3 6h18v12H3zM3 7l9 7 9-7','🌓':'M12 3a9 9 0 100 18zM12 3a9 9 0 010 18'};
+const run=()=>document.querySelectorAll('button,a,h2,h3,.side span,.bnav span').forEach(el=>{el.childNodes.forEach(n=>{if(n.nodeType!==3)return;const t=n.textContent.trimStart(),k=Object.keys(P).find(k=>t.startsWith(k));if(!k)return;const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('class','sbi');const p=document.createElementNS(s.namespaceURI,'path');p.setAttribute('d',P[k]);s.append(p);el.insertBefore(s,n);n.textContent=t.slice(k.length).replace(/^\uFE0F/,'')})});
+let w=0;setTimeout(()=>{run();new MutationObserver(()=>{if(!w)w=requestAnimationFrame(()=>{w=0;run()})}).observe(document.body,{childList:true,subtree:true})},0)})();</script>
+</body></html>
