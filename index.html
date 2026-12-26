@@ -189,6 +189,49 @@ body.av .tick,body.shut .tick{display:none}
 @media(prefers-reduced-motion:reduce){.tick div{animation:none;padding-left:12px}}
 </style><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231547C9'/%3E%3Ctext x='32' y='43' font-family='Arial' font-size='30' font-weight='bold' text-anchor='middle' fill='%23FFC531'%3EHN%3C/text%3E%3C/svg%3E">
 <style>#ldg{position:fixed;left:0;top:0;height:4px;width:100%;z-index:999;pointer-events:none;background:linear-gradient(90deg,transparent,#FFC531,#1547C9,transparent) 0 0/50% 100% no-repeat;animation:ldg 1s linear infinite;display:none}@keyframes ldg{from{background-position:-100% 0}to{background-position:200% 0}}button.ld{opacity:.7;pointer-events:none}button.ld::after{content:'';display:inline-block;width:14px;height:14px;margin-left:8px;vertical-align:-2px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .7s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}</style>
+<style>
+.c,.card,.pc,#mb{border-radius:20px}.pc{transform-style:preserve-3d;transition:transform .15s,box-shadow .15s;will-change:transform}.pc:hover{box-shadow:0 22px 40px -18px #1547C988}
+.pc .im{border-radius:16px 16px 0 0;overflow:hidden}.pc .im img{object-fit:contain;background:#fff;transform:translateZ(30px);transition:transform .25s}.pc:hover .im img{transform:translateZ(30px) scale(1.07)}
+img{image-rendering:auto}input,select,textarea,.btn{border-radius:12px}
+.avb{width:40px;height:40px;min-height:40px;flex:none;border-radius:50%!important;border:2px solid #FFC531;padding:0;background:#E2E8F0 center/cover;cursor:pointer;color:#1E3A8A;font-weight:800}
+</style>
+<script>(()=>{const live=new Map();window.once=(a,d,run)=>{if(/^(ping|pending|me|jobList|chatList|supList|noteList)$/.test(a))return run();const k=a+JSON.stringify(d||{});if(live.has(k))return live.get(k);const p=run().finally(()=>live.delete(k));live.set(k,p);return p};
+addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||matchMedia('(prefers-reduced-motion:reduce)').matches)return;const c=e.target.closest&&e.target.closest('.pc');document.querySelectorAll('.pc[data-3d]').forEach(x=>{if(x!==c){x.style.transform='';x.removeAttribute('data-3d')}});if(!c||c.closest('#mb'))return;const r=c.getBoundingClientRect();c.dataset['3d']=1;c.style.transform=`perspective(700px) rotateY(${((e.clientX-r.left)/r.width-.5)*12}deg) rotateX(${(.5-(e.clientY-r.top)/r.height)*12}deg)`});
+let who='',btn;const me=()=>{try{if(typeof S!=='undefined')return S.user}catch(e){}try{return user}catch(e){}};
+const paint=d=>{btn.style.backgroundImage=d?`url(${d})`:'';btn.textContent=d?'':'Ảnh'};
+setInterval(async()=>{const u=me(),h=document.querySelector('.top')||document.querySelector('header');if(!h)return;if(!u){if(btn)btn.remove();btn=null;who='';return}
+ if(u.role==='admin'&&!document.getElementById('gs')){const s=document.querySelector('.side')||h,a=document.createElement('a');a.id='gs';a.href='giamsat.html';a.target='_blank';a.textContent='Giám sát';a.style.cssText='color:inherit;font-weight:700;padding:8px';s.append(a)}
+ if(btn&&btn.isConnected&&who===u.id)return;if(btn)btn.remove();who=u.id;btn=document.createElement('button');btn.type='button';btn.className='avb';btn.title='Đổi ảnh đại diện';paint('');h.append(btn);
+ btn.onclick=()=>{const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=()=>{const f=i.files[0];if(!f)return;const m=new Image();m.onload=async()=>{const c=document.createElement('canvas'),n=Math.min(m.width,m.height);c.width=c.height=160;c.getContext('2d').drawImage(m,(m.width-n)/2,(m.height-n)/2,n,n,0,0,160,160);URL.revokeObjectURL(m.src);try{const r=await api('avatar',{data:c.toDataURL('image/jpeg',.82)});paint(r.data)}catch(x){alert(x.message)}};m.src=URL.createObjectURL(f)};i.click()};
+ try{paint((await api('avatar',{})).data)}catch(e){}},1500)})();</script>
+<style>
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}section:not([hidden]),#tb>*,main>.c{animation:rise .35s ease both}
+button,.btn{transition:transform .12s,box-shadow .2s,filter .2s}button:hover{filter:brightness(1.07)}button:active{transform:scale(.96)}
+input:focus,select:focus,textarea:focus,#q:focus,#find:focus{outline:none;box-shadow:0 0 0 3px #FFC531,0 8px 24px -10px #1547C9}
+mark{background:#FFE066;color:#10203F;border-radius:4px}
+#gfb{position:fixed;right:14px;bottom:86px;z-index:40;background:#1547C9;color:#fff;border:0;border-radius:99px;padding:12px 18px;font-weight:700;box-shadow:0 10px 24px -8px #1547C9}
+#gf{position:fixed;inset:0;z-index:90;background:#0F172Ae6;overflow:auto;padding:16px;animation:rise .25s}#gf[hidden]{display:none}#gf>div{max-width:720px;margin:auto}
+#gf input{width:100%;box-sizing:border-box;padding:14px;margin-bottom:8px;border-radius:14px;border:0;font:inherit;background:#fff;color:#10203F}
+#gf .hit{background:#fff;color:#10203F;border-radius:16px;padding:12px 16px;margin-top:8px;overflow-wrap:anywhere}#gf summary{cursor:pointer;font-weight:700}#gf dl{display:grid;grid-template-columns:110px 1fr;gap:4px 8px;margin:10px 0}#gf dt{color:#64748B}#gf dd{margin:0}#gf label input{width:auto}
+</style>
+<script>(()=>{const NAMES={orders:'Đơn hàng',repairs:'Phiếu bảo hành, sửa chữa',returns:'Đổi trả',products:'Sản phẩm',customers:'Khách hàng',members:'Khách hàng',users:'Tài khoản, nhân viên',list:'Lịch hẹn',coupons:'Mã giảm giá'};
+const VN={id:'Mã',name:'Tên',phone:'SĐT',address:'Địa chỉ',status:'Trạng thái',total:'Tổng tiền',items:'Sản phẩm',device:'Thiết bị',issue:'Tình trạng',cost:'Chi phí',serial:'Serial',reason:'Lý do',type:'Loại',note:'Ghi chú',created:'Ngày tạo',price:'Giá',stock:'Tồn kho',sku:'Mã SP',brand:'Hãng',category:'Danh mục',email:'Email',role:'Vai trò',seller:'Người bán',payStatus:'Thanh toán',orderId:'Mã đơn',time:'Giờ hẹn',service:'Yêu cầu'};
+const skip=/pass|hash|salt|token|^key$|^_r$|proof|image|photo|^uid$|^secret$/i,fold=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase();
+window.SEC='';let rows=[],box,fab;
+const me=()=>{try{if(typeof S!=='undefined')return S.user}catch(e){}try{return user}catch(e){}};
+const mk=(t,x,p)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(p)p.append(e);return e};
+const hl=(el,text,k)=>{const t=String(text).normalize('NFC'),f=fold(t),i=k?f.indexOf(k):-1;if(i<0||f.length!==t.length){el.append(t);return}el.append(t.slice(0,i));mk('mark',t.slice(i,i+k.length),el);el.append(t.slice(i+k.length))};
+async function fetchAll(){const got=[];for(const a of ['adminData','bookList']){try{const r=await api(a);Object.entries(r).forEach(([k,v])=>{if(Array.isArray(v)&&NAMES[k])v.forEach(x=>x&&typeof x==='object'&&got.push({k,x}))})}catch(e){}}rows=got;draw()}
+function draw(){const k=fold(box.querySelector('#gq').value.trim()),l=box.querySelector('#gl');l.textContent='';if(k.length<2){mk('p','Nhập ít nhất 2 ký tự: mã, tên, SĐT, sản phẩm, serial…',l).style.color='#fff';return}
+ const hits=rows.filter(r=>fold(Object.entries(r.x).filter(([f])=>!skip.test(f)).map(e=>e[1]).join(' ')).includes(k));mk('p',hits.length+' kết quả',l).style.color='#fff';
+ hits.slice(0,40).forEach(({k:kind,x})=>{const d=mk('details',null,l);d.className='hit';const s=mk('summary',(x.secret?'🔒 ':'')+NAMES[kind]+' · ',d);hl(s,[x.id||x.sku||x.code,x.name,x.phone].filter(Boolean).join(' · '),k);const dl=mk('dl',null,d);
+  Object.entries(x).forEach(([f,v])=>{if(skip.test(f)||v===''||v==null)return;mk('dt',VN[f]||f,dl);hl(mk('dd',null,dl),typeof v==='object'?JSON.stringify(v):v,k)});
+  const key=String(x.id||(kind==='customers'||kind==='members'?x.phone:'')||'');if(key&&!['products','coupons'].includes(kind)){const lb=mk('label',null,d),c=mk('input',null,lb);c.type='checkbox';c.checked=!!x.secret;lb.append(' Bảo mật (cần mã truy cập mới xem được)');c.onchange=async()=>{try{await api('secretSet',{id:key,on:c.checked});fetchAll()}catch(e){c.checked=!c.checked;alert(e.message)}}}})}
+function open(){if(!box){box=mk('div',null,document.body);box.id='gf';box.innerHTML='<div><button type="button" id="gx">Đóng</button><input id="gq" placeholder="Tìm mọi thứ: đơn, phiếu, khách, sản phẩm, nhân viên…" autocomplete="off"><input id="gc" type="password" placeholder="Mã truy cập bản ghi bảo mật, nhập xong bấm Enter" autocomplete="off"><div id="gl"></div></div>';
+  box.querySelector('#gx').onclick=()=>{box.hidden=true;window.SEC='';box.querySelector('#gc').value='';rows=[]};box.querySelector('#gq').oninput=draw;box.querySelector('#gc').onchange=e=>{window.SEC=e.target.value;fetchAll()}}
+ box.hidden=false;box.querySelector('#gq').focus();fetchAll()}
+setInterval(()=>{const u=me(),staff=u&&u.role!=='customer';if(staff&&!fab){fab=mk('button','Tìm tất cả',document.body);fab.id='gfb';fab.onclick=open}else if(!staff&&fab){fab.remove();fab=null;if(box){box.remove();box=null}window.SEC=''}},1500);
+addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='k'&&fab){e.preventDefault();open()}})})();</script>
 <script>(()=>{let n=0;const quiet=/^(ping|pending|me|jobList|chatList|supList|noteList)$/,bar=document.createElement('div');bar.id='ldg';
 window.track=(a,p)=>{if(quiet.test(a))return p;const el=document.activeElement,f=el&&el.closest('form'),b=el&&el.closest('button')||f&&f.querySelector('button:not([type=button])');if(!bar.parentNode)document.body.appendChild(bar);n++;bar.style.display='block';if(b)b.classList.add('ld');return p.finally(()=>{if(!--n)bar.style.display='none';if(b)b.classList.remove('ld')})}})();</script>
 </head><body>
@@ -214,7 +257,7 @@ const FLOW=['Chờ xác nhận','Đã xác nhận','Đang chuẩn bị hàng','�
 const isStaff=()=>S.user&&STAFF.includes(S.user.role),PAYN={bank:'Chuyển khoản',online:'Trực tuyến',cod:'COD',cash:'Tiền mặt'},PAYS={bank:'CK',online:'Online',cod:'COD',cash:'Tiền mặt'};
 const GAS=typeof google!=='undefined'&&google.script&&google.script.run;let EP='https://script.google.com/macros/s/AKfycbwFIDdBZVlJTx6oISWAQ2s0NnXZeV0HSbR9mYy11xSe9hcRXCywsB32A4QXcSFooe7uaw/exec';
 const busy={};
-const api=(a,d)=>track(a,api1(a,d));
+const api=(a,d)=>{if(window.SEC)d=Object.assign({},d,{sec:window.SEC});return once(a,d,()=>track(a,api1(a,d)))};
 const api1=(a,d={})=>{if(!['order','payOrder','payRepair','saveRepair'].includes(a))return send(a,d);const k=a+JSON.stringify(d);return busy[k]||(busy[k]=send(a,d).finally(()=>delete busy[k]))};
 const send=(a,d={})=>{const p=JSON.stringify({action:a,token:S.token,...d});
   if(GAS)return new Promise((ok,no)=>google.script.run.withSuccessHandler(s=>{const j=JSON.parse(s);j.ok?ok(j):no(new Error(j.error))}).withFailureHandler(e=>no(new Error(e.message))).api(p));
