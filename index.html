@@ -1453,13 +1453,14 @@ function render(){const hero=document.querySelector('#app .hero'),grids=document
  const vc=lines(C.vouchers);window.pageVouchers=vc;const vs=vc.length&&sec('xvc',t.voucher||'Mã giảm giá',`<div class="xrow">${vc.map(v=>`<button type="button" class="vt" data-copy="${e2(v[0])}"><span><b>${e2(v[0])}</b><small>${e2(v[1]||'Nhập mã khi đặt hàng')}</small></span><em>Chép</em></button>`).join('')}</div>`);
  if(vs)vs.onclick=ev=>{const b=ev.target.closest('[data-copy]');if(b)navigator.clipboard.writeText(b.dataset.copy).then(()=>b.querySelector('em').textContent='Đã chép')};
  if(vs&&C.voucherPos!=='bottom'){if(C.voucherPos==='banner')hero.after(vs);else top.append(vs)}
- if(C.intro)top.append(sec('xin',t.intro||'Giới thiệu',`<div class="xc">${e2(C.intro).replace(/\n/g,'<br>')}</div>`));
- const ads=lines(C.promos).filter(x=>ok(x[0]));if(ads.length)top.append(sec('xad',t.promo||'Ưu đãi nổi bật',`<div class="xg ads">${ads.map(x=>img(x[0],x[1])).join('')}</div>`));
  const f=C.flash||{},items=(f.skus||[]).map(k=>P.find(p=>String(p.sku)===k)).filter(Boolean),end=new Date(f.end).getTime();
  if(items.length&&end>Date.now())top.append(sec('xfs','',`<h2>${e2(t.flash||'Flash Sale')}<span class="cd" data-end="${end}"></span></h2><div class="xfl">${items.map(p=>`<button type="button" class="xc" data-a="open" data-s="${e2(p.sku)}">${ok(p.image)?`<img src="${e2(p.image)}" alt="">`:''}<b>${e2(p.name)}</b><br><b style="color:#2563eb">${(Number(p.sale)||Number(p.price)).toLocaleString('vi-VN')}đ</b></button>`).join('')}</div>`));
  const s=C.side||{};if(ok(s.image)){let L=(s.skus||[]).map(k=>P.find(p=>String(p.sku)===k)).filter(Boolean);if(!L.length)L=P.filter(p=>p.kind!=='gift');
   top.append(sec('xsp',t.side||'Gợi ý cho bạn',`<div class="split">${ok(s.link)?img(s.image,s.link):`<div class="bn">${img(s.image)}</div>`}<div class="pl">${L.slice(0,4).map(p=>`<button type="button" class="xc" data-a="open" data-s="${e2(p.sku)}">${ok(p.image)?`<img src="${e2(p.image)}" alt="">`:''}<b>${e2(p.name)}</b><br><b style="color:#3b82f6">${(Number(p.sale)||Number(p.price)).toLocaleString('vi-VN')}đ</b></button>`).join('')}</div></div>`))}
- let last=grid;const after=x=>{last.after(x);last=x};if(vs&&C.voucherPos==='bottom')after(vs);
+ let last=grid.nextElementSibling&&grid.nextElementSibling.classList.contains('morebtn')?grid.nextElementSibling:grid;const after=x=>{last.after(x);last=x};if(vs&&C.voucherPos==='bottom')after(vs);
+ if(C.intro)after(sec('xin',t.intro||'Giới thiệu',`<div class="xc">${e2(C.intro).replace(/\n/g,'<br>')}</div>`));
+ const ads=lines(C.promos).filter(x=>ok(x[0]));if(ads.length)after(sec('xad',t.promo||'Ưu đãi nổi bật',`<div class="xg ads">${ads.map(x=>img(x[0],x[1])).join('')}</div>`));
+
  const rv=lines(C.reviews);if(rv.length)after(sec('xrv',t.review||'Khách hàng đánh giá',`<div class="xrow">${rv.map(r=>`<div class="rv"><div class="who"><i>${e2(r[0].charAt(0).toUpperCase())}</i><div><b>${e2(r[0])}</b><div class="st">${'★'.repeat(Math.min(5,Math.max(1,parseInt(r[1])||5)))}</div></div></div><p>${e2(r[2]||'')}</p></div>`).join('')}</div>`));
  const fq=lines(C.faq);if(fq.length)after(sec('xfq',t.faq||'Câu hỏi thường gặp',fq.map(x=>`<details class="xc" style="margin-bottom:8px"><summary>${e2(x[0])}</summary><p>${e2(x[1]||'')}</p></details>`).join('')));
  const so=lines(C.social).filter(x=>ok(x[1]));if(so.length)after(sec('xso',t.social||'Kết nối với shop',`<div class="xg">${so.map(x=>`<a class="xc" href="${e2(x[1])}" target="_blank" rel="noopener"><b>${e2(x[0])}</b></a>`).join('')}</div>`))}
@@ -1539,4 +1540,30 @@ function run(){
  if(d)d.hidden=d.children.length<2;
  document.querySelectorAll('#app h2,#app h3').forEach(h=>{if(/đang giảm giá/i.test(h.textContent)){let x=h;while(x.parentElement&&!x.querySelector('.product-card'))x=x.parentElement;for(;x&&x.id!=='app'&&!x.querySelector('.hero');x=x.parentElement)x.classList.add('salebox')}});}
 let w=0;setTimeout(()=>{run();new MutationObserver(()=>{if(!w)w=requestAnimationFrame(()=>{w=0;run()})}).observe(document.body,{childList:true,subtree:true})},0)})();</script>
+<style id="ui10">
+@keyframes glow{to{background-position:300% 0}}@keyframes pulse{50%{transform:scale(1.07)}}
+#xfs{border-radius:24px;padding:16px;color:#fff;background:linear-gradient(120deg,#e11d48,#f97316,#f59e0b,#e11d48);background-size:300% 100%;animation:glow 9s linear infinite;box-shadow:0 18px 36px -18px #e11d48}
+#xfs h2{display:flex;align-items:center;flex-wrap:wrap;gap:8px;color:#fff!important;margin:0 0 12px;font-size:22px}#xfs h2::before{content:'⚡';animation:pulse 1.2s infinite}#xfs .cd{background:#111827;color:#fde047;margin:0;animation:pulse 1s infinite}
+#xfs .xfl{scroll-behavior:smooth;scroll-snap-type:x mandatory;scrollbar-width:none;padding:4px 0}#xfs .xfl .xc{flex:0 0 190px;scroll-snap-align:start;background:#fff;color:#0f172a;border:0;text-align:center;transition:transform .2s}#xfs .xfl .xc:hover{transform:translateY(-6px)}#xfs .xfl img{height:140px}#xfs .xfl b{display:block}#xfs .xfl b+br{display:none}#xfs .xfl b:last-child{color:#e11d48!important;font-size:17px}
+.sld{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}.sld button{width:38px;height:38px;border-radius:50%;border:0;background:#fff;color:#e11d48;font-size:20px;font-weight:800;cursor:pointer}
+body #app .salebox:not(:has(.salebox:has(.section-title))){border-radius:24px}
+body #app .salebox.sbox{background:linear-gradient(135deg,#fff1f2,#fff7ed)!important;border:2px solid #fda4af!important;border-radius:24px!important}[data-theme=dark] #app .salebox.sbox{background:linear-gradient(135deg,#3f0d1d,#3b1d08)!important;border-color:#9f1239!important}
+.sbox h2,.sbox h3{display:inline-block;background:linear-gradient(90deg,#e11d48,#f97316);color:#fff!important;border-radius:99px;padding:6px 18px}
+#xvc,#xad{border-radius:22px;padding:14px;background:linear-gradient(135deg,#eff6ff,#fdf4ff);border:1px solid #ddd6fe}[data-theme=dark] :is(#xvc,#xad){background:linear-gradient(135deg,#172554,#2e1065);border-color:#4c1d95}
+.xg.ads img{transition:transform .35s}.xg.ads a:hover img,.xg.ads>img:hover{transform:scale(1.02)}
+body .product-grid{grid-template-columns:repeat(5,minmax(0,1fr))!important}
+.mh{display:none!important}.morebtn{display:block;margin:16px auto 0;padding:12px 34px;border:0;border-radius:99px;background:linear-gradient(90deg,#2563eb,#7c3aed);color:#fff;font-weight:800;cursor:pointer;box-shadow:0 10px 22px -10px #2563eb}
+@media(max-width:1100px){body .product-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}}@media(max-width:800px){body .product-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}#xfs .xfl .xc{flex-basis:150px}#xfs .xfl img{height:110px}}
+@media(prefers-reduced-motion:reduce){#xfs,#xfs *{animation:none!important}}
+</style>
+<script>(()=>{let shown=10,w=0,hold=0;
+function run(){
+ document.querySelectorAll('#app .salebox').forEach(x=>{if(!x.parentElement.classList.contains('salebox'))x.classList.add('sbox')});
+ const f=document.querySelector('#xfs');if(f&&!f.querySelector('.sld')){const l=f.querySelector('.xfl'),n=document.createElement('div');n.className='sld';['‹','›'].forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.setAttribute('aria-label',i?'Xem tiếp':'Lùi lại');b.onclick=()=>{hold=Date.now();l.scrollBy({left:i?l.clientWidth*.8:-l.clientWidth*.8,behavior:'smooth'})};n.append(b)});f.append(n);l.addEventListener('pointerdown',()=>hold=Date.now())}
+ const all=document.querySelectorAll('#app .product-grid'),g=all[all.length-1];if(!g)return;
+ const cards=[...g.querySelectorAll('.product-card')].filter(c=>!c.hidden);cards.forEach((c,i)=>c.classList.toggle('mh',i>=shown));
+ let m=g.parentElement.querySelector(':scope>.morebtn');const rest=cards.length-shown;
+ if(rest>0){if(!m){m=document.createElement('button');m.type='button';m.className='morebtn';m.onclick=()=>{shown+=10;run()};g.after(m)}const t='Xem thêm '+rest+' sản phẩm';if(m.textContent!==t)m.textContent=t}else if(m)m.remove()}
+setInterval(()=>{const l=document.querySelector('#xfs .xfl');if(!l||document.hidden||Date.now()-hold<8000||matchMedia('(prefers-reduced-motion:reduce)').matches)return;l.scrollLeft+l.clientWidth>=l.scrollWidth-4?l.scrollTo({left:0,behavior:'smooth'}):l.scrollBy({left:200,behavior:'smooth'})},3500);
+setTimeout(()=>{run();new MutationObserver(()=>{if(!w)w=requestAnimationFrame(()=>{w=0;run()})}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']})},0)})();</script>
 </body></html>
