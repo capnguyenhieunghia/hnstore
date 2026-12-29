@@ -1,10 +1,15 @@
 <!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Đặt hàng sỉ</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&display=swap">
-<link rel="stylesheet" href="si.css"></head><body>
+<link rel="stylesheet" href="si.css"><style>@media(prefers-reduced-motion:no-preference){body::after{content:'';position:fixed;left:0;right:0;top:0;height:22vh;z-index:999;pointer-events:none;background:linear-gradient(transparent,#3b82f633 85%,#60a5fa);border-bottom:2px solid #93c5fd;animation:scan .9s ease-in-out forwards}}
+@keyframes scan{from{transform:translateY(-100%)}95%{opacity:1}to{transform:translateY(105vh);opacity:0;visibility:hidden}}
+#cm{height:50vh;overflow:auto}
+@media(max-width:600px){input,select,textarea{font-size:16px}#list{grid-template-columns:1fr}.it{display:grid;grid-template-columns:104px minmax(0,1fr)}.it img,.ph{height:100%;aspect-ratio:auto}.v button,.v input{min-height:44px}}
+</style>
+</head><body>
 <header><div><div class="hr"><span id="acc"></span><button onclick="logout()">Đăng xuất</button></div><h1 id="shop">Đặt hàng sỉ</h1>Chọn số lượng, gửi đơn. Phí ship shop báo sau khi xác nhận.</div></header>
 <main><nav><button id="n1" class="on">Đặt hàng</button><button id="n3">Đặt theo mẫu</button><button id="n2">Theo dõi đơn</button></nav>
 <section id="s1"><p id="tiers"></p><input id="q" class="w" placeholder="Tìm tên hoặc mã sản phẩm"><div class="chips" id="cats"></div><div id="list">Đang tải sản phẩm…</div></section>
-<section id="s3" hidden><form id="cf" class="box"><b>Shop chưa có món bạn cần? Gửi mẫu để shop báo giá.</b><input name="item" placeholder="Tên sản phẩm" required><input name="qty" type="number" min="1" placeholder="Số lượng" required><textarea name="desc" placeholder="Màu, kích thước, chất liệu, ngày cần hàng"></textarea><label>Ảnh mẫu (nếu có)<input name="file" type="file" accept="image/*"></label><input name="name" placeholder="Họ tên hoặc tên cửa hàng" required><input name="phone" inputmode="tel" pattern="0[0-9]{9,10}" placeholder="Số điện thoại" required><input name="address" placeholder="Địa chỉ nhận hàng" required><button class="p w">Gửi yêu cầu báo giá</button><p role="alert"></p></form></section>
+<section id="s3" hidden><form id="cf" class="box"><b>Shop chưa có món bạn cần? Gửi mẫu để shop báo giá.</b><input name="item" placeholder="Tên sản phẩm" required><input name="qty" type="number" min="1" placeholder="Số lượng" required><textarea name="desc" placeholder="Màu, kích thước, chất liệu, ngày cần hàng"></textarea><label>Ảnh mẫu (nếu có)<input name="file" type="file" accept="image/*"></label><input name="name" placeholder="Họ tên hoặc tên cửa hàng" required><input name="phone" inputmode="tel" pattern="0[0-9]{9,10}" placeholder="Số điện thoại" required><select name="recv" aria-label="Hình thức nhận"><option value="delivery">Giao tận nơi</option><option value="pickup">Nhận tại cửa hàng</option></select><input name="address" placeholder="Địa chỉ (nhận tại cửa hàng ghi địa chỉ liên hệ)" required><button class="p w">Gửi yêu cầu báo giá</button><p role="alert"></p></form></section>
 <section id="s2" hidden><form id="tf"><input class="w" name="id" placeholder="Mã đơn (DH…)" required><input class="w" name="phone" inputmode="tel" placeholder="Số điện thoại đặt hàng" required><button class="p w">Tra cứu đơn</button></form><div id="mine" class="chips"></div><div id="tr"></div></section></main>
 <div id="bar"><div><div id="side"></div><small id="hint"></small><div class="track"><i id="fill"></i></div><div class="r"><span><b id="sum"></b><br><small id="cnt"></small></span><button class="p" id="go" disabled>Xem đơn</button></div></div></div>
 <dialog id="dg"></dialog>
@@ -12,12 +17,13 @@
 <script>
 'use strict';
 if(!getTk())location.replace('../index.html#dn');else call('me',{token:getTk()}).then(r=>{document.getElementById('acc').textContent=r.user.name+', '+(r.user.role!=='customer'?'nhân viên':r.user.kind==='si'?'khách sỉ':'khách lẻ');const to=home(r.user);if(to!=='index.html')return location.replace(to);fillMe(r.user)}).catch(()=>{});
-const MIN=10,TIERS=[[10,5],[50,10],[100,15]];// phải giống SI_MIN, SI_TIERS trong Code.gs
+let MIN=1,TIERS=[];// lấy từ chính sách của shop
 
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),vnd=n=>Number(n||0).toLocaleString('vi-VN')+'đ';
 const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const json=(s,d=[])=>{try{return JSON.parse(s)||d}catch(e){return d}};
 let P=[],cat='',cart=get('siCart',{}),info=get('siInfo',{}),mine=[];
+try{const v=JSON.parse(localStorage.getItem('recv'));if(v)document.querySelector('#cf [name=recv]').value=v}catch(e){}
 function fillMe(u){const me={name:u.name||'',phone:String(u.phone||''),address:u.address||''};
  for(const k in me)if(!info[k])info[k]=me[k];
  document.querySelectorAll('#cf input,#tf input,#of input').forEach(i=>{const v=info[i.name];if(v&&!i.value){i.defaultValue=v}})}
@@ -32,8 +38,8 @@ function list(){const k=$('#q').value.trim().toLowerCase();
 function bar(){const{n,sub,pct,off}=calc(),next=TIERS.find(t=>n<t[0]);
  const{l}=calc();$('#side').innerHTML='<h3>Đơn của bạn</h3>'+(l.map(x=>`<div class="r"><span>${esc(x.p.name)} ${esc(x.v)} × ${x.q}</span><b>${vnd(x.q*price(x.p))}</b></div>`).join('')||'<p>Chưa chọn sản phẩm nào.</p>')+(off?`<div class="r"><span>Giảm sỉ ${pct}%</span><b>−${vnd(off)}</b></div>`:'')+'<div class="r"><span>Phí ship</span><span>Shop báo sau</span></div><hr>';
  $('#sum').textContent=vnd(sub-off);$('#cnt').textContent=n+' sản phẩm'+(pct?`, giảm ${pct}% (${vnd(off)})`:'')+', chưa gồm ship';
- $('#hint').textContent=next?`Thêm ${next[0]-n} sản phẩm để được giảm ${next[1]}%`:'Bạn đang ở mức giảm cao nhất';
- $('#fill').style.width=Math.min(100,n/TIERS.at(-1)[0]*100)+'%';$('#go').disabled=n<MIN;$('#go').textContent=n<MIN?'Tối thiểu '+MIN:'Xem đơn';
+ $('#hint').textContent=next?`Thêm ${next[0]-n} sản phẩm để được giảm ${next[1]}%`:TIERS.length?'Bạn đang ở mức giảm cao nhất':'';
+ $('#fill').style.width=(TIERS.length?Math.min(100,n/TIERS.at(-1)[0]*100):0)+'%';$('.track').hidden=!TIERS.length;$('#go').disabled=n<MIN;$('#go').textContent=n<MIN?'Tối thiểu '+MIN:'Xem đơn';
  const s=$('#sum');s.classList.remove('pop');void s.offsetWidth;s.classList.add('pop')}
 function set(k,q){const x=all().find(x=>x.k===k);if(!x)return;q=Math.max(0,Math.min(x.max,Math.floor(q)||0));q?cart[k]=q:delete cart[k];put('siCart',cart);
  const row=[...document.querySelectorAll('.v')].find(e=>e.dataset.k===k);if(row){row.querySelector('input').value=q;const a=row.closest('.it');a.classList.toggle('sel',[...a.querySelectorAll('input')].some(i=>+i.value))}bar()}
@@ -43,7 +49,8 @@ $('#q').oninput=list;$('#cats').onclick=e=>{if(e.target.dataset.c===undefined)re
 function cats(){$('#cats').innerHTML=['',...new Set(P.map(p=>p.category).filter(Boolean))].map(c=>`<button data-c="${esc(c)}" class="${c===cat?'on':''}">${esc(c||'Tất cả')}</button>`).join('')}
 $('#go').onclick=()=>{const{l,sub,pct,off}=calc(),f=(n,label,extra='')=>`<input name="${n}" placeholder="${label}" aria-label="${label}" value="${esc(info[n])}" ${extra}>`;
  $('#dg').innerHTML=`<h3>Xác nhận đơn sỉ</h3>${l.map(x=>`<div class="r"><span>${esc(x.p.name)} ${esc(x.v)} × ${x.q}</span><b>${vnd(x.q*price(x.p))}</b></div>`).join('')}<hr><div class="r">Tiền hàng<span>${vnd(sub)}</span></div><div class="r">Giảm sỉ ${pct}%<span>−${vnd(off)}</span></div><div class="r">Phí ship<span>Shop báo sau</span></div><div class="r"><b>Tạm tính</b><b>${vnd(sub-off)}</b></div>
- <form id="of">${f('name','Họ tên hoặc tên cửa hàng','required')}${f('phone','Số điện thoại','required inputmode="tel" pattern="0[0-9]{9,10}"')}${f('address','Địa chỉ nhận hàng','required')}<textarea name="note" placeholder="Ghi chú cho shop"></textarea><button class="p w">Gửi đơn cho shop</button><button type="button" class="w" id="x">Chọn thêm hàng</button></form><p id="er" role="alert"></p>`;
+ <form id="of">${f('name','Họ tên hoặc tên cửa hàng','required')}${f('phone','Số điện thoại','required inputmode="tel" pattern="0[0-9]{9,10}"')}<select name="recv" aria-label="Hình thức nhận"><option value="delivery">Giao tận nơi</option><option value="pickup">Nhận tại cửa hàng</option></select>${f('address','Địa chỉ (nhận tại cửa hàng ghi địa chỉ liên hệ)','required')}<textarea name="note" placeholder="Ghi chú cho shop"></textarea><button class="p w">Gửi đơn cho shop</button><button type="button" class="w" id="x">Chọn thêm hàng</button></form><p id="er" role="alert"></p>`;
+ try{const v=JSON.parse(localStorage.getItem('recv'));if(v)$('#of').elements.recv.value=v}catch(e){}
  $('#dg').showModal();$('#x').onclick=()=>$('#dg').close();
  $('#of').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('.p'),d=Object.fromEntries(new FormData(e.target));b.disabled=true;b.textContent='Đang gửi…';
   try{const{order:o}=await api('order',{...d,si:true,pay:'bank',items:l.map(x=>({sku:x.p.sku,variant:x.v,qty:x.q}))});
@@ -65,8 +72,18 @@ $('#cf').onsubmit=async e=>{e.preventDefault();const f=e.target,b=f.querySelecto
  try{d.img=await upload(f.elements.file.files[0]);delete d.file;const{id}=await api('siCustom',d);mine=[{id,phone:d.phone},...mine].slice(0,10);put('siOrders',mine);f.reset();sent('Đã gửi yêu cầu báo giá');er.textContent='';tab(2);track(id,d.phone)}catch(x){er.textContent=x.message}b.disabled=false};
 $('#mine').onclick=e=>{const m=mine[e.target.dataset.i];if(m)track(m.id,m.phone)};
 $('#tf').onsubmit=e=>{e.preventDefault();track(e.target.elements.id.value,e.target.elements.phone.value)};
-async function load(){try{const r=await api('catalog');P=r.products.filter(p=>p.kind!=='gift');$('#shop').textContent=(r.cfg.name||'Shop')+' – đặt hàng sỉ';
- all().forEach(x=>{if(cart[x.k]>x.max)cart[x.k]=x.max});cats();list();bar()}catch(x){$('#list').innerHTML=`<p>Chưa tải được sản phẩm: ${esc(x.message)}</p><button onclick="location.reload()">Tải lại</button>`}}
-$('#tiers').innerHTML=TIERS.map(t=>`<span>Từ ${t[0]} sản phẩm<b>Giảm ${t[1]}%</b></span>`).join('')+`<small style="width:100%">Đơn tối thiểu ${MIN} sản phẩm.</small>`;bar();load();
+async function load(){try{const r=await api('catalog');P=r.products.filter(p=>p.kind!=='gift'&&p.channel!=='le');$('#shop').textContent=(r.cfg.name||'Shop')+' – đặt hàng sỉ';
+ MIN=Number(r.cfg.siMin)||1;TIERS=String(r.cfg.siTiers||'').split(',').map(s=>s.split(':').map(Number)).filter(x=>x[0]>0&&x[1]>0&&x[1]<=100).sort((a,b)=>a[0]-b[0]);tiers();all().forEach(x=>{if(cart[x.k]>x.max)cart[x.k]=x.max});cats();list();bar()}catch(x){$('#list').innerHTML=`<p>Chưa tải được sản phẩm: ${esc(x.message)}</p><button onclick="location.reload()">Tải lại</button>`}}
+function tiers(){$('#tiers').innerHTML=TIERS.map(t=>`<span>Từ ${t[0]} sản phẩm<b>Giảm ${t[1]}%</b></span>`).join('')+`<small style="width:100%">Đơn tối thiểu ${MIN} sản phẩm.</small>`}tiers();bar();load();
+</script>
+<dialog id="chat" aria-label="Chat với nhân viên"><div class="r"><b>Chat với nhân viên</b><button type="button" id="cx">Đóng</button></div><div id="cm" aria-live="polite"></div><form id="cs"><input name="t" maxlength="1000" placeholder="Nhập tin nhắn" aria-label="Tin nhắn" autocomplete="off" required><button class="p w">Gửi</button></form></dialog>
+<script>
+'use strict';
+(()=>{const d=$('#chat'),box=$('#cm'),f=$('#cs');let timer,last='';
+ const b=document.createElement('button');b.textContent='Chat';document.querySelector('.hr').prepend(b);
+ const line=m=>{let o=null;try{o=m.offer?JSON.parse(m.offer):null}catch(e){}return `<div class="msg ${m.from==='c'?'':'shop'}"><small>${m.from==='c'?'Bạn':esc(m.sname||'Shop')}, ${new Date(m.time).toLocaleString('vi-VN')}</small><br>${esc(m.text)}${o?o.items.map(i=>`<br>${esc(i.name)} × ${Number(i.qty)}: ${vnd(i.price*i.qty)}`).join(''):''}</div>`};
+ async function load(){clearTimeout(timer);if(!d.open)return;try{const r=await api('supList',{}),h=r.messages.map(line).join('')||'<p>Bạn cần hỏi giá hay mẫu? Nhắn cho shop tại đây.</p>';if(h!==last){box.innerHTML=last=h;box.scrollTop=box.scrollHeight}}catch(x){last='';box.textContent=x.message}clearTimeout(timer);timer=setTimeout(load,6000)}
+ b.onclick=()=>{d.showModal();load()};$('#cx').onclick=()=>d.close();d.onclose=()=>clearTimeout(timer);
+ f.onsubmit=async e=>{e.preventDefault();const i=f.elements.t,v=i.value.trim();if(!v)return;const s=f.querySelector('button');s.disabled=true;try{await api('supSend',{text:v});i.value='';await load()}catch(x){box.insertAdjacentHTML('beforeend',`<p role="alert">${esc(x.message)}</p>`);last=''}s.disabled=false}})();
 </script>
 </body></html>
