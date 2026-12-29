@@ -15,6 +15,8 @@ aside{display:flex;flex-direction:column;min-height:0;background:var(--card);bor
 .cols .box{transition:box-shadow .2s}.cols .box:hover{box-shadow:0 14px 28px -16px #10261f66}
 @media(min-width:1100px){.cols{grid-template-columns:minmax(0,3fr) minmax(280px,2fr)}.cols>.box:first-child{grid-row:span 2}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:no-preference){body::after{content:'';position:fixed;left:0;right:0;top:0;height:22vh;z-index:999;pointer-events:none;background:linear-gradient(transparent,#3b82f633 85%,#60a5fa);border-bottom:2px solid #93c5fd;animation:scan .9s ease-in-out forwards}}
+@keyframes scan{from{transform:translateY(-100%)}95%{opacity:1}to{transform:translateY(105vh);opacity:0;visibility:hidden}}
 </style></head><body>
 <div class="top"><b>Quản lý đơn sỉ</b><a href="thongke.html">Thống kê</a><a href="../index.html">Quản trị shop</a><button id="rl">Tải lại</button><button onclick="logout()">Đăng xuất</button></div>
 <div class="app" id="app"><aside><input id="q" placeholder="Tìm tên khách, SĐT, mã đơn"><div class="chips" id="nav"></div><div id="list">Đang tải…</div></aside><section id="ct"></section></div>
@@ -22,22 +24,25 @@ aside{display:flex;flex-direction:column;min-height:0;background:var(--card);bor
 'use strict';
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),vnd=n=>Number(n||0).toLocaleString('vi-VN')+'đ';
 const api=(a,d)=>call(a,{token:getTk(),...d});
-let O=[],ST=[],tab=sessionStorage.getItem('qtab')||'Chờ xác nhận',sel=sessionStorage.getItem('qsel')||'';
+let O=[],ST=[],SH=[],tab=sessionStorage.getItem('qtab')||'Chờ xác nhận',sel=sessionStorage.getItem('qsel')||'';
 const group=s=>s===ST[0]?'Chờ xác nhận':['Đã hoàn thành','Đã hủy','Trả hàng/hoàn tiền'].includes(s)?'Xong / hủy':'Đang xử lý';
-async function load(){try{const r=await api('adminData');ST=r.statuses;O=r.orders.filter(o=>loai(o).startsWith('Sỉ'));list();detail()}catch(x){$('#list').textContent=x.message}}
+async function load(){try{const r=await api('adminData');ST=r.statuses;SH=String(r.cfg.shippers||'').split(',').map(s=>s.split(':')[0].trim()).filter(Boolean);O=r.orders.filter(o=>loai(o).startsWith('Sỉ'));list();detail()}catch(x){$('#list').textContent=x.message}}
 function list(){const k=$('#q').value.trim().toLowerCase();
  $('#nav').innerHTML=['Chờ xác nhận','Đang xử lý','Xong / hủy'].map(t=>`<button data-t="${t}" class="${t===tab?'on':''}">${t} ${O.filter(o=>group(o.status)===t).length}</button>`).join('');
  $('#list').innerHTML=O.filter(o=>k?(o.name+' '+o.phone+' '+o.id).toLowerCase().includes(k):group(o.status)===tab).map(o=>`<button class="o ${o.id===sel?'sel':''}" data-id="${esc(o.id)}"><span class="r"><span>${esc(o.name)}</span><span>${vnd(o.total)}</span></span><small>${esc(o.id)}, ${loai(o)}, ${esc(o.status)}</small></button>`).join('')||'<p>Không có đơn.</p>'}
 function detail(){const o=O.find(x=>x.id===sel);$('#app').classList.toggle('open',!!o);
  if(!o){$('#ct').innerHTML='<p>Chọn một đơn trong danh sách để xử lý.</p>';return}
  $('#ct').innerHTML=`<button id="back">Về danh sách</button><h2 style="margin:4px 0">${esc(o.name)}</h2><a href="tel:${esc(o.phone)}">${esc(o.phone)}</a>, ${esc(o.address)}<br><small>${esc(o.id)}, ${loai(o)}. ${esc(o.note)}</small><div class="hint">Cần làm: <b>${xuly(o)}</b></div>
- <form id="fm"><div class="cols"><div class="box"><b>Sản phẩm và tiền</b>${JSON.parse(o.items).map((i,n)=>`<div class="r"><span>${esc(i.name)} × ${Number(i.qty)}</span>${i.sku?vnd(i.price*i.qty):`<label>Đơn giá <input type="number" min="0" data-n="${n}" value="${Number(i.price)}" style="width:120px"></label>`}</div>`).join('')}<hr>
- <div class="r">Phí ship<input name="ship" type="number" min="0" value="${Number(o.ship)}" style="width:140px;margin:0"></div><div class="r">Tổng đã lưu<b>${vnd(o.total)}</b></div>
+ <form id="fm"><div class="cols"><div class="box"><b>Sản phẩm và tiền</b>${JSON.parse(o.items).map((i,n)=>`<div class="r"><span><small>[Sỉ${i.sku?'':', đặt riêng'}]</small> ${esc(i.name)} × ${Number(i.qty)}</span>${i.sku?vnd(i.price*i.qty):`<label>Đơn giá <input type="number" min="0" data-n="${n}" value="${Number(i.price)}" style="width:120px"></label>`}</div>`).join('')}<hr>
+ <div class="r"><span>Nhận hàng</span><b>${o.recv==='pickup'?'Tại cửa hàng':'Giao tận nơi'}</b></div>${o.recv==='pickup'?'':`<div class="r">Người giao<select id="sh"><option value="">Chưa phân</option>${[...new Set([o.shipper,...SH].filter(Boolean))].map(n=>`<option ${n===o.shipper?'selected':''}>${esc(n)}</option>`).join('')}</select></div>`}
+ <div class="r">Phí ship<input name="ship" ${o.recv==='pickup'?'disabled':''} type="number" min="0" value="${Number(o.ship)}" style="width:140px;margin:0"></div><div class="r">Tổng đã lưu<b>${vnd(o.total)}</b></div>
  <div class="r">Trạng thái<select name="status">${ST.map(s=>`<option ${s===o.status?'selected':''}>${s}</option>`).join('')}</select></div></div>
  <div class="box"><b>Thanh toán</b><p>${esc(o.payStatus)}</p>${o.proof?`<a href="${esc(o.proof)}" target="_blank" rel="noopener"><img src="${esc(o.proof)}" alt="Ảnh chuyển khoản" style="max-width:100%;max-height:220px"></a>`:'<p>Khách chưa gửi ảnh chuyển khoản.</p>'}${o.proof&&o.payStatus!=='Đã thanh toán'?'<button type="button" class="p w" id="paid">Đã nhận đủ tiền</button>':''}</div>
  <details class="box" ${loai(o)==='Sỉ đặt riêng'||thread(o)?'open':''}><summary><b>Duyệt mẫu sản phẩm</b></summary><div id="th">${thread(o)}</div><textarea name="text" placeholder="Ghi chú về mẫu"></textarea><input name="file" type="file" accept="image/*" aria-label="Ảnh mẫu gửi khách"></details></div>
+ <div class="box"><a href="hoadon.html#id=${encodeURIComponent(o.id)}&phone=${encodeURIComponent(o.phone)}" target="_blank" rel="noopener">Xem, in hóa đơn</a>${o.payStatus!=='Đã thanh toán'&&!['Đã hủy','Trả hàng/hoàn tiền'].includes(o.status)?'<label>Thu tiền mặt: chụp ảnh xác nhận<input id="cash" type="file" accept="image/*"></label>':''}</div>
  <div class="act"><button class="p">Lưu và gửi khách</button></div></form>`;
- $('#th').scrollTop=1e6;
+ const cs=$('#cash');if(cs)cs.onchange=()=>{const file=cs.files[0];if(file&&confirm('Xác nhận đã thu đủ '+vnd(o.total-Number(o.deposit||0))+' tiền mặt?'))run($('#fm .p'),async()=>api('payOrder',{id:o.id,method:'cash',proof:await upload(file)}));else cs.value=''};
+ $('#th').scrollTop=1e6;const sh=$('#sh');if(sh)sh.onchange=()=>run($('#fm .p'),()=>api('setShipper',{id:o.id,shipper:sh.value}));
  $('#back').onclick=()=>pick('');
  const pb=$('#paid');if(pb)pb.onclick=()=>run(pb,()=>api('payOrder',{id:o.id,method:'bank',proof:o.proof}));
  $('#fm').onsubmit=e=>{e.preventDefault();const f=e.target,v=f.elements,prices={};f.querySelectorAll('[data-n]').forEach(i=>prices[i.dataset.n]=i.value);
