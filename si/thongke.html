@@ -1,0 +1,21 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Thống kê đơn hàng</title><link rel="stylesheet" href="si.css"><style>.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}.g .box{margin:0}.g b.n{display:block;font-size:24px}.sc{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:720px}td,th{text-align:left;padding:8px;border-bottom:1px solid var(--line)}</style></head><body>
+<header><div><h1>Thống kê đơn hàng</h1><a href="quanly.html" style="color:#fff">Quay lại quản lý đơn sỉ</a></div></header><main>
+<div class="box"><select id="ky" aria-label="Thời gian"><option value="">Tất cả thời gian</option><option value="d">Hôm nay</option><option value="m">Tháng này</option></select> <select id="lo" aria-label="Loại đơn"><option value="">Mọi loại đơn</option><option>Lẻ online</option><option>Tại quầy</option><option>Sỉ có sẵn</option><option>Sỉ đặt riêng</option></select> <button id="csv">Tải file Excel (CSV)</button></div>
+<div id="out">Đang tải…</div></main><script src="si.js"></script><script>
+'use strict';
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),vnd=n=>Number(n||0).toLocaleString('vi-VN')+'đ';
+let O=[];const day=d=>new Date(d).toLocaleDateString('sv');
+function loc(){const k=$('#ky').value,l=$('#lo').value,t=day(Date.now());return O.filter(o=>(!k||day(o.created).startsWith(k==='d'?t:t.slice(0,7)))&&(!l||loai(o)===l))}
+const live=o=>!['Đã hủy','Trả hàng/hoàn tiền'].includes(o.status),sum=a=>a.reduce((s,o)=>s+Number(o.total),0);
+function group(title,a,key){const m={};a.forEach(o=>(m[key(o)]=m[key(o)]||[]).push(o));const max=Math.max(1,...Object.values(m).map(x=>x.length));
+ return`<div class="box"><b>${title}</b>${Object.entries(m).map(([k,x])=>`<div class="r"><span>${esc(k)} (${x.length})</span><span>${vnd(sum(x.filter(live)))}</span></div><div class="track"><i style="width:${x.length/max*100}%"></i></div>`).join('')||'<p>Chưa có dữ liệu.</p>'}</div>`}
+function draw(){const a=loc(),v=a.filter(live),paid=v.filter(o=>o.payStatus==='Đã thanh toán'),card=(t,n)=>`<div class="box">${t}<b class="n">${n}</b></div>`;
+ $('#out').innerHTML=`<div class="g">${card('Số đơn',a.length)}${card('Đã thu',vnd(sum(paid)))}${card('Chưa thu',vnd(sum(v)-sum(paid)))}${card('Chờ xác nhận',a.filter(o=>o.status==='Chờ xác nhận').length)}${card('Hủy hoặc trả',a.length-v.length)}</div>
+ <div class="g" style="margin-top:12px">${group('Theo loại đơn',a,loai)}${group('Theo loại tài khoản',a,o=>o.acc)}${group('Theo trạng thái',a,o=>o.status)}</div>
+ <div class="box sc"><table><tr><th>Mã đơn</th><th>Khách</th><th>Loại đơn</th><th>Tổng</th><th>Trạng thái</th><th>Cách xử lý</th></tr>${a.map(o=>`<tr><td>${esc(o.id)}<br><small>${day(o.created)}</small></td><td>${esc(o.name)}<br><small>${esc(o.acc)}</small></td><td>${loai(o)}</td><td>${vnd(o.total)}</td><td>${esc(o.status)}<br><small>${esc(o.payStatus)}</small></td><td>${xuly(o)}</td></tr>`).join('')}</table></div>`}
+$('#ky').onchange=$('#lo').onchange=draw;
+$('#csv').onclick=()=>{const c=x=>{x=String(x??'');if(/^[=+\-@]/.test(x))x="'"+x;return'"'+x.replace(/"/g,'""')+'"'};
+ const rows=[['Mã đơn','Ngày','Khách','SĐT','Loại tài khoản','Loại đơn','Tổng','Trạng thái','Thanh toán','Cách xử lý'],...loc().map(o=>[o.id,day(o.created),o.name,o.phone,o.acc,loai(o),o.total,o.status,o.payStatus,xuly(o)])];
+ const l=document.createElement('a');l.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(c).join(',')).join('\n')],{type:'text/csv'}));l.download='don-hang.csv';l.click()};
+if(!getTk())location.replace('dangnhap.html');else call('siStats',{token:getTk()}).then(r=>{O=r.orders;draw()}).catch(x=>{$('#out').textContent=x.message});
+</script></body></html>

@@ -1,0 +1,22 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Quản lý đơn sỉ</title><link rel="stylesheet" href="si.css"></head><body>
+<header><div><button onclick="logout()" style="float:right">Đăng xuất</button><a href="../index.html" style="color:#fff">Quản trị shop</a> <a href="thongke.html" style="color:#fff;margin-left:16px">Thống kê</a><h1>Quản lý đơn sỉ</h1></div></header><main><nav id="nav"></nav><div id="list"></div><p id="er" role="alert"></p></main>
+<script src="si.js"></script><script>
+'use strict';
+let token='',O=[],ST=[],tab='Chờ xác nhận';try{token=JSON.parse(localStorage.getItem('tk'))||''}catch(e){}
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),vnd=n=>Number(n||0).toLocaleString('vi-VN')+'đ';
+async function api(action,d={}){const j=await(await fetch(EP,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,token,...d})})).json();if(!j.ok)throw new Error(j.error);return j}
+async function load(){$('#er').textContent='';if(!token)return location.replace('dangnhap.html');try{const r=await api('adminData');ST=r.statuses;O=r.orders.filter(o=>o.si||String(o.note).startsWith('[Đơn sỉ'));draw()}catch(x){$('#er').textContent=x.message+'. Bấm Đăng xuất để đăng nhập lại.'}}
+function draw(){$('#nav').innerHTML=['Chờ xác nhận','Đang xử lý','Xong / hủy'].map(t=>`<button class="${t===tab?'on':''}">${t}</button>`).join('');
+ const group=s=>s===ST[0]?'Chờ xác nhận':['Đã hoàn thành','Đã hủy','Trả hàng/hoàn tiền'].includes(s)?'Xong / hủy':'Đang xử lý';
+ $('#list').innerHTML=O.filter(o=>group(o.status)===tab).map(o=>`<form class="box" data-id="${esc(o.id)}"><div class="r"><b>${esc(o.id)}</b><span>${esc(o.status)}</span></div><p><b>${loai(o)}</b>. Cần làm: ${xuly(o)}</p>${esc(o.name)}, <a href="tel:${esc(o.phone)}">${esc(o.phone)}</a><br>${esc(o.address)}<br><small>${esc(o.note)}</small><hr>
+ ${JSON.parse(o.items).map((i,k)=>`<div class="r"><span>${esc(i.name)} × ${Number(i.qty)}</span>${i.sku?vnd(i.price*i.qty):`<label>Đơn giá <input type="number" min="0" data-k="${k}" value="${Number(i.price)}"></label>`}</div>`).join('')}
+ <label>Phí ship<input name="ship" type="number" min="0" value="${Number(o.ship)}"></label><div class="r">Tổng đã lưu<b>${vnd(o.total)}</b></div>${thread(o)}${o.proof&&o.payStatus!=='Đã thanh toán'?`<button type="button" class="w" data-paid="${esc(o.id)}">Đã nhận đủ tiền (xem ảnh chuyển khoản trước)</button>`:''}<p>${esc(o.payStatus)}</p>
+ <textarea name="text" placeholder="Nhắn khách"></textarea><label>Ảnh mẫu cho khách<input name="file" type="file" accept="image/*"></label>
+ <select name="status" aria-label="Trạng thái">${ST.map(s=>`<option ${s===o.status?'selected':''}>${s}</option>`).join('')}</select><button class="p w">Lưu và gửi khách</button></form>`).join('')||'<p class="box">Chưa có đơn nào ở mục này.</p>'}
+$('#list').onclick=async e=>{const id=e.target.dataset.paid;if(!id)return;e.target.disabled=true;try{await api('payOrder',{id,method:'bank',proof:O.find(o=>o.id===id).proof});await load()}catch(x){alert(x.message);e.target.disabled=false}};
+$('#nav').onclick=e=>{if(e.target.tagName==='BUTTON'){tab=e.target.textContent;draw()}};
+document.addEventListener('submit',async e=>{const f=e.target;if(!f.dataset.id)return;e.preventDefault();const b=f.querySelector('button'),v=f.elements;b.disabled=true;
+ try{const prices={};f.querySelectorAll('[data-k]').forEach(i=>prices[i.dataset.k]=i.value);
+  await api('siShop',{id:f.dataset.id,ship:v.ship.value,prices,text:v.text.value,img:await upload(v.file.files[0]),status:v.status.value});await load()}catch(x){alert(x.message);b.disabled=false}});
+load();
+</script></body></html>
