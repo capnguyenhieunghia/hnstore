@@ -1038,6 +1038,9 @@ detail=function(sku){const p=prod(sku);if(!p)return toast('Sản phẩm này hi�
  ${info.map(x=>`<p><b>${x[0]}:</b> ${esc(x[1])}</p>`).join('')}<div id="rv"></div>`);loadReviews(sku)};
 A.vpill=d=>{$('#dv').value=d.s;document.querySelectorAll('[data-a=vpill]').forEach(b=>b.classList.toggle('active',b.dataset.s===d.s))};
 if(!GAS&&!EP)setup();else{store();load();if(S.token)api('me').then(r=>{S.user=r.user;hdr();if(isStaff()){S.view='admin';render()}}).catch(()=>{S.token='';LS.s('tk','')});setTimeout(poll,4000)}
+/* đơn sỉ ngay trong trang quản trị */
+A.goSi=()=>{const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:9999;background:#fff;display:flex;flex-direction:column';d.innerHTML='<button style="padding:12px;font-weight:600">Đóng đơn sỉ</button><iframe src="qlsi.html?embed=1" title="Đơn sỉ" style="flex:1;border:0"></iframe>';d.firstChild.onclick=()=>d.remove();document.body.append(d)};
+const adminSi=admin;admin=function(){adminSi();const n=$('.side');if(n&&!GAS&&can('orders')&&!n.querySelector('[data-a=goSi]'))n.insertAdjacentHTML('beforeend','<button data-a="goSi"><span></span>Đơn sỉ</button>')};
 })();
 </script>
 <script>
@@ -1566,9 +1569,4 @@ function run(){
  if(rest>0){if(!m){m=document.createElement('button');m.type='button';m.className='morebtn';m.onclick=()=>{shown+=10;run()};g.after(m)}const t='Xem thêm '+rest+' sản phẩm';if(m.textContent!==t)m.textContent=t}else if(m)m.remove()}
 setInterval(()=>{const l=document.querySelector('#xfs .xfl');if(!l||document.hidden||Date.now()-hold<8000||matchMedia('(prefers-reduced-motion:reduce)').matches)return;l.scrollLeft+l.clientWidth>=l.scrollWidth-4?l.scrollTo({left:0,behavior:'smooth'}):l.scrollBy({left:200,behavior:'smooth'})},3500);
 setTimeout(()=>{run();new MutationObserver(()=>{if(!w)w=requestAnimationFrame(()=>{w=0;run()})}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']})},0)})();</script>
-<script>
-/* đơn sỉ ngay trong trang quản trị */
-A.goSi=()=>{const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:9999;background:#fff;display:flex;flex-direction:column';d.innerHTML='<button style="padding:12px;font-weight:600">Đóng đơn sỉ</button><iframe src="qlsi.html?embed=1" title="Đơn sỉ" style="flex:1;border:0"></iframe>';d.firstChild.onclick=()=>d.remove();document.body.append(d)};
-const adminSi=admin;admin=function(){adminSi();const n=$('.side');if(n&&!GAS&&can('orders')&&!n.querySelector('[data-a=goSi]'))n.insertAdjacentHTML('beforeend','<button data-a="goSi"><span></span>Đơn sỉ</button>')};
-</script>
 </body></html>
