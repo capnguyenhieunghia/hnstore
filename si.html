@@ -1,0 +1,80 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Đặt hàng sỉ</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&display=swap">
+<style>
+:root{--ink:#15233b;--bg:#eef2f4;--card:#fff;--teal:#0b6e63;--tape:#f2a900;--mut:#5d6b7d;--line:#d5dde3}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 'Be Vietnam Pro',system-ui,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:130px}
+header{background:var(--ink);color:#fff;padding:20px 16px;border-bottom:8px solid var(--tape)}h1{margin:0;font-size:26px;font-weight:800}
+main,header>div{max-width:860px;margin:auto}main{padding:12px}
+button,input,textarea,select{font:inherit;color:inherit;border:1px solid var(--line);border-radius:8px;padding:9px 12px;background:var(--card)}
+button{cursor:pointer;font-weight:600;transition:transform .1s}button:active{transform:scale(.94)}button:disabled{opacity:.45}
+.p{background:var(--teal);border-color:var(--teal);color:#fff}.w{width:100%;margin-top:8px}:focus-visible{outline:3px solid var(--tape)}
+nav,.chips{display:flex;gap:8px;overflow-x:auto;margin:6px 0}.on{background:var(--ink);color:#fff}
+.it{display:flex;gap:12px;background:var(--card);padding:12px;border-bottom:1px solid var(--line)}.it.sel{box-shadow:inset 5px 0 var(--tape)}
+.it img,.ph{width:72px;height:72px;object-fit:cover;border-radius:6px;background:var(--line);flex:none}.it>div{flex:1;min-width:0}
+.v{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-end;margin-top:6px}.v span{flex:1;color:var(--mut)}
+.v input{width:64px;text-align:center}
+#bar{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:2px solid var(--ink);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+#bar>div{max-width:830px;margin:auto}.track{height:8px;background:var(--line);border-radius:9px;overflow:hidden}.track i{display:block;height:100%;background:var(--tape);transition:width .5s}
+.r{display:flex;justify-content:space-between;gap:10px;align-items:center}
+dialog{border:0;border-radius:14px;width:min(520px,94vw);padding:20px;color:var(--ink);background:var(--card)}dialog[open]{animation:up .3s}dialog::backdrop{background:#15233b99}
+dialog input,dialog textarea{width:100%;margin-top:8px}
+@keyframes up{from{transform:translateY(40px);opacity:0}}@keyframes pop{50%{transform:scale(1.12)}}.pop{animation:pop .3s}
+.steps{list-style:none;padding:0}.steps li{border-left:4px solid var(--line);padding:6px 14px;color:var(--mut)}.steps li.d{border-color:var(--teal);color:var(--ink);font-weight:600}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<header><div><h1 id="shop">Đặt hàng sỉ</h1>Chọn số lượng, gửi đơn. Phí ship shop báo sau khi xác nhận.</div></header>
+<main><nav><button id="n1" class="on">Đặt hàng</button><button id="n2">Theo dõi đơn</button></nav>
+<section id="s1"><p id="tiers"></p><input id="q" class="w" placeholder="Tìm tên hoặc mã sản phẩm"><div class="chips" id="cats"></div><div id="list">Đang tải sản phẩm…</div></section>
+<section id="s2" hidden><form id="tf"><input class="w" name="id" placeholder="Mã đơn (DH…)" required><input class="w" name="phone" inputmode="tel" placeholder="Số điện thoại đặt hàng" required><button class="p w">Tra cứu đơn</button></form><div id="mine" class="chips"></div><div id="tr"></div></section></main>
+<div id="bar"><div><small id="hint"></small><div class="track"><i id="fill"></i></div><div class="r"><span><b id="sum"></b><br><small id="cnt"></small></span><button class="p" id="go" disabled>Xem đơn</button></div></div></div>
+<dialog id="dg"></dialog>
+<script>
+'use strict';
+const MIN=10,TIERS=[[10,5],[50,10],[100,15]];// phải giống SI_MIN, SI_TIERS trong Code.gs
+let EP='https://script.google.com/macros/s/AKfycbwFIDdBZVlJTx6oISWAQ2s0NnXZeV0HSbR9mYy11xSe9hcRXCywsB32A4QXcSFooe7uaw/exec';
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),vnd=n=>Number(n||0).toLocaleString('vi-VN')+'đ';
+const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const json=(s,d=[])=>{try{return JSON.parse(s)||d}catch(e){return d}};
+let P=[],cat='',cart=get('siCart',{}),info=get('siInfo',{}),mine=get('siOrders',[]);
+const ready=fetch('index.html',{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/let EP\s*=[^\n]*?(https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec)/);if(m)EP=m[1]}).catch(()=>{});
+async function api(action,d={}){await ready;const j=await(await fetch(EP,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,...d})})).json();if(!j.ok)throw new Error(j.error);return j}
+const price=p=>Number(p.sale)>0&&Number(p.sale)<Number(p.price)?Number(p.sale):Number(p.price);
+const rows=p=>{const v=json(p.variants);return v.length?v.map(x=>({k:p.sku+'|'+x.n,p,v:x.n,max:Number(x.s)||0})):[{k:p.sku+'|',p,v:'',max:Number(p.stock)||0}]};
+const all=()=>P.flatMap(rows),lines=()=>all().filter(x=>cart[x.k]>0).map(x=>({...x,q:cart[x.k]}));
+function calc(){const l=lines(),n=l.reduce((a,x)=>a+x.q,0),sub=l.reduce((a,x)=>a+x.q*price(x.p),0),pct=TIERS.reduce((a,t)=>n>=t[0]?t[1]:a,0);return{l,n,sub,pct,off:Math.round(sub*pct/100)}}
+function list(){const k=$('#q').value.trim().toLowerCase();
+ $('#list').innerHTML=P.filter(p=>(!cat||p.category===cat)&&(p.name+' '+p.sku).toLowerCase().includes(k)).map(p=>`<article class="it ${rows(p).some(x=>cart[x.k])?'sel':''}">${/^https:\/\//.test(p.image)?`<img loading="lazy" src="${esc(p.image)}" alt="">`:'<span class="ph"></span>'}<div><b>${esc(p.name)}</b><br>${vnd(price(p))}${p.unit?' / '+esc(p.unit):''}
+ ${rows(p).map(x=>`<div class="v" data-k="${esc(x.k)}"><span>${esc(x.v)} ${x.max?'còn '+x.max:'hết hàng'}</span><button data-d="-1" aria-label="Bớt 1">−</button><input inputmode="numeric" aria-label="Số lượng" value="${cart[x.k]||0}"><button data-d="1">+1</button><button data-d="10">+10</button></div>`).join('')}</div></article>`).join('')||'<p>Không có sản phẩm phù hợp. Thử từ khóa khác.</p>'}
+function bar(){const{n,sub,pct,off}=calc(),next=TIERS.find(t=>n<t[0]);
+ $('#sum').textContent=vnd(sub-off);$('#cnt').textContent=n+' sản phẩm'+(pct?`, giảm ${pct}% (${vnd(off)})`:'')+', chưa gồm ship';
+ $('#hint').textContent=next?`Thêm ${next[0]-n} sản phẩm để được giảm ${next[1]}%`:'Bạn đang ở mức giảm cao nhất';
+ $('#fill').style.width=Math.min(100,n/TIERS.at(-1)[0]*100)+'%';$('#go').disabled=n<MIN;$('#go').textContent=n<MIN?'Tối thiểu '+MIN:'Xem đơn';
+ const s=$('#sum');s.classList.remove('pop');void s.offsetWidth;s.classList.add('pop')}
+function set(k,q){const x=all().find(x=>x.k===k);if(!x)return;q=Math.max(0,Math.min(x.max,Math.floor(q)||0));q?cart[k]=q:delete cart[k];put('siCart',cart);
+ const row=[...document.querySelectorAll('.v')].find(e=>e.dataset.k===k);if(row){row.querySelector('input').value=q;const a=row.closest('.it');a.classList.toggle('sel',[...a.querySelectorAll('input')].some(i=>+i.value))}bar()}
+$('#list').onclick=e=>{const d=e.target.dataset.d;if(d){const k=e.target.closest('.v').dataset.k;set(k,(cart[k]||0)+Number(d))}};
+$('#list').onchange=e=>set(e.target.closest('.v').dataset.k,Number(e.target.value));
+$('#q').oninput=list;$('#cats').onclick=e=>{if(e.target.dataset.c===undefined)return;cat=e.target.dataset.c;cats();list()};
+function cats(){$('#cats').innerHTML=['',...new Set(P.map(p=>p.category).filter(Boolean))].map(c=>`<button data-c="${esc(c)}" class="${c===cat?'on':''}">${esc(c||'Tất cả')}</button>`).join('')}
+$('#go').onclick=()=>{const{l,sub,pct,off}=calc(),f=(n,label,extra='')=>`<input name="${n}" placeholder="${label}" aria-label="${label}" value="${esc(info[n])}" ${extra}>`;
+ $('#dg').innerHTML=`<h3>Xác nhận đơn sỉ</h3>${l.map(x=>`<div class="r"><span>${esc(x.p.name)} ${esc(x.v)} × ${x.q}</span><b>${vnd(x.q*price(x.p))}</b></div>`).join('')}<hr><div class="r">Tiền hàng<span>${vnd(sub)}</span></div><div class="r">Giảm sỉ ${pct}%<span>−${vnd(off)}</span></div><div class="r">Phí ship<span>Shop báo sau</span></div><div class="r"><b>Tạm tính</b><b>${vnd(sub-off)}</b></div>
+ <form id="of">${f('name','Họ tên hoặc tên cửa hàng','required')}${f('phone','Số điện thoại','required inputmode="tel" pattern="0[0-9]{9,10}"')}${f('address','Địa chỉ nhận hàng','required')}<textarea name="note" placeholder="Ghi chú cho shop"></textarea><button class="p w">Gửi đơn cho shop</button><button type="button" class="w" id="x">Chọn thêm hàng</button></form><p id="er" role="alert"></p>`;
+ $('#dg').showModal();$('#x').onclick=()=>$('#dg').close();
+ $('#of').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('.p'),d=Object.fromEntries(new FormData(e.target));b.disabled=true;b.textContent='Đang gửi…';
+  try{const{order:o}=await api('order',{...d,si:true,pay:'bank',items:l.map(x=>({sku:x.p.sku,variant:x.v,qty:x.q}))});
+   info=d;delete info.note;put('siInfo',info);mine=[{id:o.id,phone:d.phone},...mine].slice(0,10);put('siOrders',mine);cart={};put('siCart',cart);
+   $('#dg').innerHTML=`<h3>Đã gửi đơn ${esc(o.id)}</h3><p>Tiền hàng: <b>${vnd(o.total)}</b>. Shop sẽ xác nhận và báo phí ship. Bạn chờ báo phí rồi hãy chuyển khoản.</p><button class="p w" id="x">Theo dõi đơn</button>`;
+   $('#x').onclick=()=>{$('#dg').close();tab(2);track(o.id,d.phone)};load()}
+  catch(x){$('#er').textContent=x.message;b.disabled=false;b.textContent='Gửi đơn cho shop'}}};
+const FLOW=['Chờ xác nhận','Đã xác nhận','Đang chuẩn bị hàng','Đang giao hàng','Đã giao hàng','Đã hoàn thành'];
+async function track(id,phone){$('#tr').textContent='Đang tìm đơn…';try{const{order:o}=await api('track',{id,phone}),at=FLOW.indexOf(o.status);
+ $('#tr').innerHTML=`<h3>${esc(o.id)}</h3>${at<0?`<p><b>${esc(o.status)}</b></p>`:`<ul class="steps">${FLOW.map((s,i)=>`<li class="${i<=at?'d':''}">${s}</li>`).join('')}</ul>`}${json(o.items).map(i=>`<div class="r"><span>${esc(i.name)} × ${Number(i.qty)}</span><b>${vnd(i.qty*i.price)}</b></div>`).join('')}<hr><div class="r">Phí ship<span>${Number(o.ship)?vnd(o.ship):'Chờ shop báo'}</span></div><div class="r"><b>Tổng</b><b>${vnd(o.total)}</b></div><p>${esc(o.payStatus)}</p><button class="w" id="rf">Cập nhật trạng thái</button>`;
+ $('#rf').onclick=()=>track(id,phone)}catch(x){$('#tr').textContent=x.message}}
+function tab(n){[1,2].forEach(i=>{$('#s'+i).hidden=i!==n;$('#n'+i).className=i===n?'on':''});$('#bar').hidden=n!==1;$('#mine').innerHTML=mine.map((m,i)=>`<button data-i="${i}">${esc(m.id)}</button>`).join('')}
+$('#n1').onclick=()=>tab(1);$('#n2').onclick=()=>tab(2);
+$('#mine').onclick=e=>{const m=mine[e.target.dataset.i];if(m)track(m.id,m.phone)};
+$('#tf').onsubmit=e=>{e.preventDefault();track(e.target.elements.id.value,e.target.elements.phone.value)};
+async function load(){try{const r=await api('catalog');P=r.products.filter(p=>p.kind!=='gift');$('#shop').textContent=(r.cfg.name||'Shop')+' – đặt hàng sỉ';
+ all().forEach(x=>{if(cart[x.k]>x.max)cart[x.k]=x.max});cats();list();bar()}catch(x){$('#list').innerHTML=`<p>Chưa tải được sản phẩm: ${esc(x.message)}</p><button onclick="location.reload()">Tải lại</button>`}}
+$('#tiers').textContent='Đơn từ '+MIN+' sản phẩm. '+TIERS.map(t=>`Từ ${t[0]}: giảm ${t[1]}%`).join(', ')+'.';bar();load();
+</script></body></html>
