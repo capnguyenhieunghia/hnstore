@@ -10,3 +10,4 @@ const loai=o=>{let it=[];try{it=JSON.parse(o.items)}catch(e){}return it.some(i=>
 const xuly=o=>{if(['Đã hủy','Trả hàng/hoàn tiền','Đã hoàn thành'].includes(o.status))return'Không cần xử lý';const paid=o.payStatus==='Đã thanh toán';
  if(o.status==='Chờ xác nhận')return loai(o)==='Sỉ đặt riêng'?'Báo giá, phí ship, gửi mẫu rồi xác nhận':loai(o)==='Sỉ có sẵn'?'Điền phí ship rồi xác nhận':'Kiểm tra và xác nhận';
  if(!paid&&o.proof)return'Kiểm tra ảnh chuyển khoản';if(o.status==='Đã giao hàng')return paid?'Chuyển sang hoàn thành':'Thu tiền';return paid?'Chuẩn bị và giao hàng':'Theo dõi thanh toán, giao hàng'};
+const sent=t=>{const d=document.createElement('div');d.className='sent';d.setAttribute('role','status');d.innerHTML='<div class="tick">✓</div><p></p>';d.querySelector('p').textContent=t;document.body.append(d);setTimeout(()=>d.remove(),2100)};
