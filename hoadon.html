@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hóa đơn điện tử</title>
+<style>
+:root{color-scheme:light;--bg:#eef0f6;--card:#fff;--ink:#141b34;--mut:#5b6678;--line:#dfe4ef;--pri:#1d4ed8;--on:#fff;--ok:#12805c;--warn:#a85b00;--bad:#c22f22;--f:14px}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0e1222;--card:#171d31;--ink:#e8ebf5;--mut:#a3abc2;--line:#2b334d;--pri:#8fb0ff;--on:#0e1222;--ok:#5fd0a5;--warn:#f0b45a;--bad:#ff8a7d}}
+*{box-sizing:border-box}
+body{margin:0;padding:16px;background:var(--bg);color:var(--ink);font:var(--f)/1.5 system-ui,"Segoe UI",Roboto,Arial,sans-serif}
+.bar{max-width:720px;margin:0 auto 12px;display:flex;flex-wrap:wrap;gap:8px}
+button,select{font:inherit;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button[aria-pressed=true],.main{background:var(--pri);border-color:var(--pri);color:var(--on)}
+#hd{max-width:720px;margin:auto;background:var(--card);border-radius:14px;border-top:6px solid var(--pri);padding:28px}
+header,.two,.row{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+h1{font-size:1.7em;margin:0;text-align:right}
+h2{font-size:1.25em;margin:0}
+p{margin:2px 0}.mut{color:var(--mut)}
+.stamp{display:inline-block;margin-top:6px;padding:3px 12px;border:2px solid;border-radius:6px;font-weight:700;transform:rotate(-3deg)}
+.two{border-block:1px solid var(--line);padding:14px 0;margin:18px 0}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{text-align:left;color:var(--mut);font-weight:600}
+th,td{padding:9px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+td+td,th+th{text-align:right;white-space:nowrap}
+small{display:block;color:var(--mut)}
+.sum{max-width:320px;margin:12px 0 0 auto;font-variant-numeric:tabular-nums}
+.total{font-size:1.3em;font-weight:700;border-top:2px solid var(--ink);margin-top:6px;padding-top:6px}
+.foot{margin-top:20px;align-items:center}
+#qr{background:#fff;padding:8px;width:112px;height:112px}
+.note{max-width:720px;margin:12px auto;color:var(--mut)}
+.k80 #hd,.k58 #hd{max-width:302px;padding:12px;border-top:0;border-radius:0;font-size:12px}
+.k58 #hd{max-width:220px;font-size:10px}
+.k80 h1,.k58 h1{text-align:left}
+.k80 th,.k58 th,.k80 td,.k58 td{padding:5px 2px}
+@media print{:root{color-scheme:light;--card:#fff;--ink:#000;--mut:#333;--line:#bbb;--pri:#000;--ok:#000;--warn:#000;--bad:#000}body{background:#fff;padding:0}.bar,.note{display:none}#hd{border-radius:0;padding:0}}
+canvas{width:100%;max-width:320px;height:130px;background:#fff;border:1px dashed #888;border-radius:8px;touch-action:none}.sig{flex:1;min-width:200px;text-align:center}.sig img{max-width:100%;height:90px;background:#fff}[hidden]{display:none!important}@media print{canvas,.sig button{display:none}}
+</style>
+</head>
+<body>
+<div class="bar"><select id="size" aria-label="Khổ giấy"><option>A4</option><option>A5</option><option value="80">Giấy nhiệt 80 mm</option><option value="58">Giấy nhiệt 58 mm</option></select><button class="main" id="print">In / lưu PDF</button></div>
+<main id="hd">Đang tải…</main>
+<p class="note">Phiếu điện tử của cửa hàng, không thay cho hóa đơn có mã của cơ quan thuế.</p>
+<style id="pg"></style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+const EP='https://script.google.com/macros/s/AKfycbwFIDdBZVlJTx6oISWAQ2s0NnXZeV0HSbR9mYy11xSe9hcRXCywsB32A4QXcSFooe7uaw/exec';
+const $=s=>document.querySelector(s),money=n=>Number(n).toLocaleString('vi-VN')+'đ',h=s=>String(s??'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';'),time=t=>t?new Date(t).toLocaleString('vi-VN'):'';
+const api=async(action,d)=>{const j=await(await fetch(EP,{method:'POST',body:JSON.stringify({action,...d})})).json();if(!j.ok)throw new Error(j.error);return j};
+const P=new URLSearchParams(location.hash.slice(1)),id=P.get('id');let k=P.get('k');
+const line=(a,b,c='')=>`<div class="row ${c}"><span>${a}</span><span>${b}</span></div>`;
+async function load(phone){
+ try{
+ if(!id||(!k&&!phone))return ask('');
+ const r=await api('hdGet',phone?{id,phone}:{id,k}),o=r.inv;k=r.k;
+ const bad=r.state==='Thu hồi'||o.status==='Đã hủy'||!r.valid,label=!r.valid?'Dữ liệu bị thay đổi':r.state==='Thu hồi'?'Đã thu hồi':r.state==='Khóa'?'Đã khóa':o.status==='Đã hủy'?'Đã hủy':o.pay;
+ const sub=o.items.reduce((a,i)=>a+i.qty*i.price,0);
+ $('#hd').innerHTML=`<header><div><h2>${h(o.shop.name)}</h2><p class="mut">${h(o.shop.address)}<br>Điện thoại: ${h(o.shop.phone)}${o.shop.tax?'<br>Mã số thuế: '+h(o.shop.tax):''}</p></div><div><h1>${r.issued?(o.fix?'Hóa đơn dịch vụ':'Hóa đơn điện tử'):'Phiếu tạm tính'}</h1><p>${h(o.id)}<br><span class="mut">${time(r.issued||o.date)}</span></p><span class="stamp" style="color:var(--${bad?'bad':o.pay==='Đã thanh toán'?'ok':'warn'})">${h(label)}</span></div></header>
+ <div class="two"><div><p class="mut">Khách hàng</p><p><b>${h(o.cust.name)}</b><br>${h(o.cust.phone)}<br>${h(o.cust.address)}</p></div></div>
+ <table><tr><th>Nội dung</th><th>SL</th><th>Thành tiền</th></tr>${o.items.map(i=>`<tr><td>${h(i.name)}<small>${h(i.note||'')} đơn giá ${money(i.price)}</small></td><td>${i.qty}</td><td>${money(i.qty*i.price)}</td></tr>`).join('')}</table>
+ <div class="sum">${line('Tạm tính',money(sub))}${o.discount?line('Giảm giá','-'+money(o.discount)):''}${o.ship?line('Phí giao hàng',money(o.ship)):''}${o.tax?line('VAT',money(o.tax)):''}${line('Tổng cộng',money(o.total),'total')}${o.deposit?line('Đã cọc',money(o.deposit)):''}</div>
+ ${r.issued?`<div class="row foot"><div class="sig"><p><b>Cửa hàng</b></p><p class="stamp" style="color:var(--${bad?'bad':'ok'})">${bad?h(label):'Đã ký điện tử'}</p><p>${h(o.shop.rep||o.shop.name)}<br><small>${time(r.issued)}</small></p></div>
+ <div class="sig"><p><b>Khách hàng</b></p>${r.custSig?`<img alt="Chữ ký khách" src="${h(r.custSig)}"><small>Đã ký ${time(r.custAt)}</small>`:r.state==='Hiệu lực'&&!bad?'<canvas width="320" height="130" aria-label="Vùng ký"></canvas><div><button id="clr">Ký lại</button> <button class="main" id="ok">Xác nhận ký</button></div>':'<p class="mut">Chưa ký</p>'}</div></div>`:'<p class="mut">Hóa đơn được xuất và ký khi đơn hoàn thành.</p>'}
+ <div class="row foot"><p class="mut">Cảm ơn quý khách. Quét mã để mở lại hóa đơn.</p><div id="qr"></div></div>`;
+ if(window.QRCode)new QRCode($('#qr'),{text:location.href.split('#')[0]+'#'+new URLSearchParams({id,k}),width:96,height:96,correctLevel:QRCode.CorrectLevel.L});
+ if($('canvas'))pad($('canvas'));
+ }catch(e){ask(e.message)}
+}
+function ask(msg){$('#hd').innerHTML=`<p>${h(msg)}</p>${id?'<p>Nhập số điện thoại đặt hàng để xem hóa đơn '+h(id)+'</p><input id="ph" inputmode="tel" aria-label="Số điện thoại"> <button id="go">Xem hóa đơn</button>':'<p>Hãy mở hóa đơn từ đường link cửa hàng gửi.</p>'}`;if(id)$('#go').onclick=()=>load($('#ph').value.trim())}
+function pad(c){const x=c.getContext('2d');let on=false,n=0;x.lineWidth=2;x.lineCap='round';x.strokeStyle='#141b34';
+ const at=e=>{const b=c.getBoundingClientRect();return[(e.clientX-b.left)*c.width/b.width,(e.clientY-b.top)*c.height/b.height]};
+ c.onpointerdown=e=>{on=true;c.setPointerCapture(e.pointerId);x.beginPath();x.moveTo(...at(e))};c.onpointermove=e=>{if(on){x.lineTo(...at(e));x.stroke();n++}};c.onpointerup=c.onpointercancel=()=>on=false;
+ $('#clr').onclick=()=>{x.clearRect(0,0,c.width,c.height);n=0};
+ $('#ok').onclick=async()=>{if(n<10)return alert('Vui lòng ký vào ô');if(!confirm('Ký xong sẽ khóa, không sửa được. Xác nhận?'))return;$('#ok').disabled=true;try{await api('hdSign',{id,k,image:c.toDataURL('image/png')});load()}catch(e){alert(e.message);$('#ok').disabled=false}}}
+$('#size').onchange=e=>{const v=e.target.value,roll=v==='80'||v==='58';document.body.className=roll?'k'+v:'';$('#pg').textContent=`@page{size:${roll?v+'mm auto':v};margin:${roll?'2mm':'12mm'}}`};
+$('#print').onclick=()=>print();
+load();
+</script>
+</body>
+</html>
