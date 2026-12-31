@@ -323,7 +323,7 @@ const photos=o=>{let p=[];try{p=JSON.parse(o.photos||'[]')}catch(e){}return p.le
 
 /* ---------- Ảnh & quét mã ---------- */
 const toCanvas=(f,max)=>new Promise((ok,no)=>{const im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok(c)};im.onerror=no;im.src=URL.createObjectURL(f)});
-function pick(cb){if(!S.user)return toast('Hãy đăng nhập để tải ảnh lên');const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=async()=>{const f=i.files[0];if(!f)return;toast('Đang tải ảnh lên…');try{const c=await toCanvas(f,1200),r=await api('upload',{data:c.toDataURL('image/jpeg',.8).split(',')[1],mime:'image/jpeg',name:'img'+Date.now()});cb(r.url,r.fid);toast('Đã lưu ảnh')}catch(e){toast(e.message)}};i.click()}
+function pick(cb){if(!S.user)return toast('Hãy đăng nhập để tải ảnh lên');const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=async()=>{const f=i.files[0];if(!f)return;toast('Đang tải ảnh lên…');try{const c=await toCanvas(f,1200);if(document.querySelector('#jr'))await vtStamp(c);const r=await api('upload',{data:c.toDataURL('image/jpeg',.8).split(',')[1],mime:'image/jpeg',name:'img'+Date.now()});cb(r.url,r.fid);toast('Đã lưu ảnh')}catch(e){toast(e.message)}};i.click()}
 async function read(c){const w=c.width,h=c.height;if(!w)return null;if('BarcodeDetector' in window){try{const r=await new BarcodeDetector().detect(c);if(r[0])return r[0].rawValue}catch(e){}}if(window.jsQR){const r=jsQR(c.getContext('2d').getImageData(0,0,w,h).data,w,h);if(r)return r.data}return null}
 function scanner(cb,multi){
   modal(`<h3>Quét mã QR / mã vạch <small>(bản 28)</small></h3><div style="position:relative"><video id="vid" playsinline muted style="width:100%;border-radius:16px;background:#000;min-height:230px;object-fit:cover"></video><div style="position:absolute;inset:16% 10%;border:3px solid rgba(255,255,255,.85);border-radius:18px;pointer-events:none" class="frm"><i></i></div></div><p class="mut" id="sm">Đang mở camera…</p><form id="sman" style="display:flex;gap:6px"><input name="c" placeholder="Hoặc nhập mã / dùng máy quét USB"><button class="btn">OK</button></form><div id="sfb" style="margin-top:8px"></div>`);
@@ -2074,29 +2074,34 @@ const xy=g=>{const m=/^geo:(-?[\d.]+),(-?[\d.]+)/.exec(g||'');return m?[+m[1],+m
 const km=g=>{const a=xy(cfg().shopGps),b=xy(g);if(!a||!b)return null;const r=Math.PI/180,x=Math.sin((b[0]-a[0])*r/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin((b[1]-a[1])*r/2)**2;return 12742*Math.asin(Math.sqrt(x))};
 const so=n=>n.toLocaleString('vi-VN',{maximumFractionDigits:1});
 const info=g=>{const p=xy(g);if(!p)return'';const d=km(g);return `📍 ${d===null?'Đã có vị trí':`Cách shop ≈ ${so(d*1.3)} km (đường thẳng ${so(d)} km)`} · <a href="https://www.google.com/maps/dir/?api=1&destination=${p[0]},${p[1]}" target="_blank" rel="noopener">Chỉ đường</a>`};
-const locate=()=>new Promise((ok,no)=>{if(!navigator.geolocation)return no(Error('Thiết bị không hỗ trợ định vị'));navigator.geolocation.getCurrentPosition(p=>{const c=p.coords,g=`geo:${c.latitude.toFixed(6)},${c.longitude.toFixed(6)},${Math.round(c.accuracy)}`;try{localStorage.setItem('vt',g)}catch(e){}ok(g)},()=>no(Error('Chưa lấy được vị trí. Hãy bật định vị và cho phép trang web.')),{enableHighAccuracy:true,timeout:15000,maximumAge:60000})});
+const locate=()=>new Promise((ok,no)=>{if(!navigator.geolocation)return no(Error('Thiết bị không hỗ trợ định vị'));const done=p=>{const c=p.coords;ok(`geo:${c.latitude.toFixed(6)},${c.longitude.toFixed(6)},${Math.round(c.accuracy)}`)};const fail=e=>no(Error(e.code===1?'Bạn đang chặn quyền vị trí. Bấm biểu tượng ổ khóa cạnh địa chỉ web để cho phép (nếu mở trong Zalo/Facebook, hãy mở bằng Chrome hoặc Safari).':'Chưa bắt được vị trí, hãy bật GPS rồi thử lại.'));navigator.geolocation.getCurrentPosition(done,e=>e.code===1?fail(e):navigator.geolocation.getCurrentPosition(done,fail,{timeout:15000,maximumAge:300000}),{enableHighAccuracy:true,timeout:10000,maximumAge:60000})});
+const map=(g,t)=>{const p=xy(g);return p?`<a href="https://www.google.com/maps?q=${p[0]},${p[1]}" target="_blank" rel="noopener">${t}</a>`:''};
+const noLoc=a=>`📍 Chưa có vị trí${a?` · <a href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(a)}" target="_blank" rel="noopener">Chỉ đường theo địa chỉ</a>`:''}`;
 const saved=()=>{try{return localStorage.getItem('vt')}catch(e){return null}};
 const add=(el,html)=>{if(!html)return;const d=document.createElement('div');d.className='vt';d.style.cssText='font-size:.9em;margin:4px 0';d.innerHTML=html;el.append(d);return d};
 
-/* Khách: gợi ý địa chỉ, chỉ điền khi khách bấm */
-function suggest(t){
-  t.dataset.vt=1;const f=t.form,box=document.createElement('div');box.style.margin='6px 0';
-  box.innerHTML='<button type="button" class="btn g s">Gợi ý địa chỉ từ vị trí của tôi</button><div></div>';t.after(box);
-  const out=box.lastChild;
-  const run=async()=>{out.textContent='Đang xác định vị trí…';try{const g=await locate(),r=await api('diaChi',{g});
-    out.innerHTML=`<p>${h(r.address||'Không tìm được tên đường, bạn vẫn có thể gửi vị trí.')}</p>${r.address?'<button type="button" class="btn s" data-v="1">Điền địa chỉ này</button> ':''}${f&&f.elements.recv?'<button type="button" class="btn g s" data-v="0">Chỉ gửi vị trí cho người giao</button>':''}<p><small>Nếu giao đến nơi khác, đừng bấm.</small></p>`;
-    out.onclick=e=>{const v=e.target.dataset.v;if(!v)return;if(v==='1')t.value=r.address;
-      if(f&&f.elements.recv){let i=f.elements.gps;if(!i){i=document.createElement('input');i.type='hidden';i.name='gps';f.append(i)}i.value=g}
-      out.innerHTML=`<p>${f&&f.elements.recv?'Đã đính kèm vị trí vào đơn. <button type="button" class="btn g s" data-x="1">Bỏ vị trí</button>':'Đã điền. Bấm Lưu hồ sơ để cập nhật.'}</p>`;
-      out.onclick=ev=>{if(ev.target.dataset.x){f.elements.gps.remove();out.textContent='Đã bỏ vị trí.'}}};
-  }catch(e){out.textContent=e.message}};
-  box.firstChild.onclick=run;if(saved())run();
+/* Đặt hàng: tự lấy vị trí khách; địa chỉ giao sửa được */
+function checkout(a){
+  a.dataset.vt=1;const f=a.form,order=f&&f.elements.recv;const box=document.createElement('div');box.style.cssText='margin:6px 0;font-size:.9em';box.innerHTML='<div></div><div></div><button type="button">Dùng vị trí hiện tại làm địa chỉ giao</button>';a.after(box);
+  const [mine,dest,btn]=box.children;let g='',addr='';
+  const field=n=>{let i=f.elements[n];if(!i){i=document.createElement('input');i.type='hidden';i.name=n;f.append(i)}return i};
+  const setDest=x=>{if(order){field('gps').value=x;preview()}};
+  const check=async()=>{const t=a.value.trim();if(!order||!t||t==='Nhận tại cửa hàng'){dest.textContent='';return}
+    if(g&&t===addr){setDest(g);dest.textContent='Giao đến đúng vị trí của bạn.';return}
+    setDest('');dest.textContent='Đang tìm vị trí giao…';try{const r=await api('diaChi',{addr:t});if(a.value.trim()!==t)return;setDest(r.g);dest.innerHTML=r.g?`Vị trí giao (ước tính theo địa chỉ): ${map(r.g,'xem bản đồ')}`:'Chưa xác định được vị trí giao từ địa chỉ này, shop sẽ giao theo địa chỉ bạn ghi.'}catch(e){dest.textContent=e.message}};
+  const run=async use=>{mine.textContent='Đang lấy vị trí của bạn…';try{g=await locate();if(order)field('gpsKhach').value=g;
+      mine.innerHTML=`📍 Đã lấy vị trí của bạn (sai số ${xy(g)&&g.split(',')[2]}m) · ${map(g,'xem bản đồ')}`;
+      const r=await api('diaChi',{g});addr=r.address;if(addr){mine.innerHTML+=`<br>${h(addr)}`;if(use||(order&&!a.value.trim()))a.value=addr}
+      if(!a.value.trim()||(use&&!addr)){setDest(g);dest.textContent='Đã gửi vị trí hiện tại làm nơi giao. Hãy ghi thêm số nhà, tên đường.'}else check()
+    }catch(e){mine.textContent=e.message;check()}};
+  a.addEventListener('change',check);btn.onclick=()=>run(true);
+  if(order)run(false);else mine.textContent='';
 }
-
 /* Nhân viên: khoảng cách, thông tin giao, chữ ký */
 let jc=null,jt=0;const jobsData=()=>{if(!jc||Date.now()-jt>20000){jt=Date.now();jc=api('jobList').then(r=>r.list).catch(()=>[])}return jc};
 const sig=o=>/^https:\/\//.test(o.sign||'')?`<p>Người nhận ký: <b>${h(o.signName)}</b><br><img src="${h(o.sign)}" alt="Chữ ký" style="max-width:220px;background:#fff"></p>`:'';
 const dvi=o=>o&&o.shipBy&&o.shipBy!=='shop'?` · <b>${h(o.shipBy)} giao</b>, phí ${vnd(o.ship)}`:'';
+const dong=o=>o.recv==='pickup'?'Nhận tại cửa hàng':`${xy(o.gps)?info(o.gps):noLoc(o.address)}<br>Ship ${vnd(o.ship||0)} · Tổng ${vnd(o.total)}${dvi(o)}${o.gpsKhach?' · '+map(o.gpsKhach,'Vị trí khách lúc đặt'):''}`;
 const byId=s=>orders().find(o=>s.includes(o.id));
 function preview(){
   const f=q('#co'),vs=q('#vs'),vt=q('#vt');if(!f||!vs||!vt)return;const c=cfg(),num=e=>Number(e.textContent.replace(/\D/g,''));
@@ -2116,18 +2121,28 @@ function feeBox(card){
   const d=document.createElement('details');d.id='vtfees';d.innerHTML='<summary>Chỉnh phí giao theo km</summary>'+F.map(([k,l])=>`<label>${l}<input name="${k}" ${k==='dvName'?'':'type="number" min="0"'} value="${h(c[k])}"></label>`).join('')+'<button type="button" class="btn s">Lưu phí giao</button>';card.prepend(d);
   q('button',d).onclick=async()=>{const data={};d.querySelectorAll('input').forEach(i=>data[i.name]=i.value.trim());try{await api('saveSettings',{data});Object.assign(cfg(),data);toast('Đã lưu phí giao')}catch(e){toast(e.message)}};
 }
+let tracking;
+function track(){if(tracking)return;const send=async()=>{if(!staff()||document.hidden)return;try{await api('viTriNV',{g:await locate()})}catch(e){}};tracking=setInterval(send,180000);send();
+  const n=document.createElement('div');n.textContent='📍 Đang chia sẻ vị trí của bạn với admin';n.style.cssText='position:fixed;left:8px;bottom:8px;font-size:12px;padding:4px 8px;background:#fff;color:#000;border:1px solid #999;border-radius:6px;z-index:9';document.body.append(n)}
+function staffBox(card){const d=document.createElement('details');d.id='vtnv';d.innerHTML='<summary>Vị trí nhân viên, người giao</summary><div></div>';card.prepend(d);
+  d.ontoggle=async()=>{if(!d.open)return;const o=d.lastChild;o.textContent='Đang tải…';try{const r=await api('viTriDS');o.innerHTML=r.list.map(x=>`<p><b>${h(x.name)}</b> · ${new Date(x.time).toLocaleString('vi-VN')}<br>${info(x.gps)}</p>`).join('')||'Chưa có vị trí.'}catch(e){o.textContent=e.message}}}
+window.vtStamp=async c=>{let g='';try{g=await locate()}catch(e){}const p=xy(g),x=c.getContext('2d'),s=Math.max(14,Math.round(c.width/34)),L=[new Date().toLocaleString('vi-VN'),p?`Vị trí: ${p[0]}, ${p[1]} (±${g.split(',')[2]}m)`:'Chưa có vị trí'];
+  x.fillStyle='rgba(0,0,0,.6)';x.fillRect(0,c.height-s*3,c.width,s*3);x.fillStyle='#fff';x.font=s+'px sans-serif';L.forEach((t,i)=>x.fillText(t,s/2,c.height-s*3+s*1.25*(i+1),c.width-s))};
 function scan(){
   preview();
-  if(!staff()){qa('textarea[name=address]:not([data-vt])').forEach(suggest);return}
-  qa('#ol tr:not([data-vt]),#ll .c:not([data-vt])').forEach(el=>{const o=byId(el.textContent);if(!o)return;el.dataset.vt=1;add(el.cells?el.cells[1]:el,info(o.gps)+dvi(o))});
-  qa('h3:not([data-vt])').forEach(t=>{t.dataset.vt=1;const m=/^(?:Đơn )?(\S+)$/.exec(t.textContent.trim()),o=m&&orders().find(x=>x.id===m[1]);if(o)add(t,info(o.gps)+dvi(o)+sig(o))});
-  const kh=q('#tb h3');if(kh&&kh.textContent==='Khách hàng')qa('#tb table tr:not([data-vt])').forEach(tr=>{tr.dataset.vt=1;const c=tr.cells[0],o=c&&orders().filter(x=>x.gps&&x.phone&&c.textContent.includes(String(x.phone).replace(/^'/,''))).sort((a,b)=>new Date(b.created)-new Date(a.created))[0];if(o)add(c,info(o.gps))});
+  qa('#co [name=address]:not([data-vt]),#of [name=address]:not([data-vt])').forEach(checkout);
+  if(!staff()){qa('textarea[name=address]:not([data-vt])').forEach(checkout);return}
+  if(me().role!=='admin')track();
+  qa('#ol tr:not([data-vt]),#ll .c:not([data-vt])').forEach(el=>{const o=byId(el.textContent);if(!o)return;el.dataset.vt=1;add(el.cells?el.cells[1]:el,dong(o))});
+  qa('h3:not([data-vt])').forEach(t=>{t.dataset.vt=1;const m=/^(?:Đơn )?(\S+)$/.exec(t.textContent.trim()),o=m&&orders().find(x=>x.id===m[1]);if(o)add(t,dong(o)+sig(o))});
+  const kh=q('#tb h3');if(kh&&kh.textContent==='Khách hàng')qa('#tb table tr:not([data-vt])').forEach(tr=>{tr.dataset.vt=1;const c=tr.cells[0],o=c&&orders().filter(x=>x.phone&&c.textContent.includes(String(x.phone).replace(/^'/,''))).sort((a,b)=>new Date(b.created)-new Date(a.created))[0];if(c)add(c,o&&xy(o.gps||o.gpsKhach)?info(o.gps||o.gpsKhach):noLoc())});
   const ol=q('#ol');if(ol&&me().role==='admin'&&!q('#vtshop')){const b=document.createElement('button');b.id='vtshop';b.type='button';b.className='btn g s';b.textContent=cfg().shopGps?'Cập nhật vị trí cửa hàng tại đây':'Đặt vị trí cửa hàng tại đây';ol.closest('.card').prepend(b);
     b.onclick=async()=>{if(!confirm('Lấy vị trí hiện tại của máy này làm vị trí cửa hàng?'))return;try{const g=await locate();await api('saveSettings',{data:{shopGps:g}});cfg().shopGps=g;toast('Đã lưu vị trí cửa hàng');ordT()}catch(e){toast(e.message)}}}
   if(ol&&me().role==='admin'&&!q('#vtfees'))feeBox(ol.closest('.card'));
+  if(ol&&me().role==='admin'&&!q('#vtnv'))staffBox(ol.closest('.card'));
   qa('#jl .c:not([data-vt]),#tb .card:not([data-vt])').forEach(async el=>{const b=el.firstElementChild;if(!b||b.tagName!=='B')return;el.dataset.vt=1;const title=b.textContent,l=await jobsData(),m=l.filter(x=>x.type==='Giao hàng'&&x.title===title),j=m.find(x=>!x.done)||m[0];if(!j||!j.address)return;
     let items=[];try{items=JSON.parse(j.items)}catch(e){}
-    add(el,`${info(j.gps)||'Khách chưa gửi vị trí'}<br>${items.map(i=>`${h(i.name)} ×${h(i.qty)}`).join('<br>')}<br><b>${j.paid==='Đã thanh toán'?'Đã thanh toán, không thu tiền':'Cần thu '+vnd(Number(j.total)-Number(j.deposit||0))}</b>${sig(j)}`)});
+    add(el,`${xy(j.gps)?info(j.gps):noLoc(j.address)}<br>${items.map(i=>`${h(i.name)} ×${h(i.qty)}`).join('<br>')}<br><b>${j.paid==='Đã thanh toán'?'Đã thanh toán, không thu tiền':'Cần thu '+vnd(Number(j.total)-Number(j.deposit||0))}</b>${sig(j)}`)});
 }
 let wait;new MutationObserver(()=>{clearTimeout(wait);wait=setTimeout(scan,150)}).observe(document.body,{childList:true,subtree:true});
 
@@ -2144,6 +2159,7 @@ window.vtSign=async()=>{if(!pad||!pad.c.isConnected)return{};const signName=pad.
 
 /* Tự hỏi vị trí khi khách vào trang (chỉ trang cửa hàng) */
 if(st())setTimeout(()=>{if(!staff())locate().catch(()=>{})},2500);
+scan();
 })();
 </script>
 </body></html>
