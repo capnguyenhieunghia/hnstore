@@ -192,6 +192,7 @@ table th{background:#EEF4FF;color:#10203F}:focus-visible{outline:3px solid #F59E
 (()=>{
 const q=(s,r=document)=>r.querySelector(s),qa=s=>[...document.querySelectorAll(s)];
 const h=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const vnd=n=>Number(n||0).toLocaleString('vi-VN')+'đ',toast=m=>alert(m);
 const st=()=>typeof S!=='undefined'?S:null;
 const me=()=>st()?S.user:(typeof user!=='undefined'?user:null);
 const staff=()=>me()&&me().role!=='customer';
@@ -245,7 +246,7 @@ function preview(){
 /* Admin: chỉnh phí giao */
 function feeBox(card){
   const c=cfg(),F=[['shipBase','Phí mở đầu của shop (đ)'],['shipPerKm','Shop: giá mỗi km (đ), 0 = tắt tính theo km'],['shipMaxKm','Shop giao tối đa (km), 0 = không giới hạn'],['dvName','Tên đơn vị vận chuyển'],['dvBase','Đơn vị vận chuyển: phí cố định (đ)'],['dvPerKm','Đơn vị vận chuyển: giá mỗi km (đ)']];
-  const d=document.createElement('details');d.id='vtfees';d.innerHTML='<summary>Chỉnh phí giao theo km</summary>'+F.map(([k,l])=>`<label>${l}<input name="${k}" ${k==='dvName'?'':'type="number" min="0"'} value="${h(c[k])}"></label>`).join('')+'<button type="button" class="btn s">Lưu phí giao</button>';card.prepend(d);
+  const d=document.createElement('details');d.id='vtfees';d.open=true;d.className='card';d.innerHTML='<summary><b>Phí ship theo km và đơn vị vận chuyển</b></summary>'+F.map(([k,l])=>`<label>${l}<input name="${k}" ${k==='dvName'?'':'type="number" min="0"'} value="${h(c[k])}"></label>`).join('')+'<button type="button" class="btn s">Lưu phí giao</button>';card.before(d);
   q('button',d).onclick=async()=>{const data={};d.querySelectorAll('input').forEach(i=>data[i.name]=i.value.trim());try{await api('saveSettings',{data});Object.assign(cfg(),data);toast('Đã lưu phí giao')}catch(e){toast(e.message)}};
 }
 let tracking;
@@ -263,9 +264,9 @@ function scan(){
   qa('#ol tr:not([data-vt]),#ll .c:not([data-vt])').forEach(el=>{const o=byId(el.textContent);if(!o)return;el.dataset.vt=1;add(el.cells?el.cells[1]:el,dong(o))});
   qa('h3:not([data-vt])').forEach(t=>{t.dataset.vt=1;const m=/^(?:Đơn )?(\S+)$/.exec(t.textContent.trim()),o=m&&orders().find(x=>x.id===m[1]);if(o)add(t,dong(o)+sig(o))});
   const kh=q('#tb h3');if(kh&&kh.textContent==='Khách hàng')qa('#tb table tr:not([data-vt])').forEach(tr=>{tr.dataset.vt=1;const c=tr.cells[0],o=c&&orders().filter(x=>x.phone&&c.textContent.includes(String(x.phone).replace(/^'/,''))).sort((a,b)=>new Date(b.created)-new Date(a.created))[0];if(c)add(c,o&&xy(o.gps||o.gpsKhach)?info(o.gps||o.gpsKhach):noLoc())});
-  const ol=q('#ol');if(ol&&me().role==='admin'&&!q('#vtshop')){const b=document.createElement('button');b.id='vtshop';b.type='button';b.className='btn g s';b.textContent=cfg().shopGps?'Cập nhật vị trí cửa hàng tại đây':'Đặt vị trí cửa hàng tại đây';ol.closest('.card').prepend(b);
-    b.onclick=async()=>{if(!confirm('Lấy vị trí hiện tại của máy này làm vị trí cửa hàng?'))return;try{const g=await locate();await api('saveSettings',{data:{shopGps:g}});cfg().shopGps=g;toast('Đã lưu vị trí cửa hàng');ordT()}catch(e){toast(e.message)}}}
-  if(ol&&me().role==='admin'&&!q('#vtfees'))feeBox(ol.closest('.card'));
+  const ol=q('#ol');const fd=q('#vtfees');if(fd&&!q('#vtshop')){const b=document.createElement('button');b.id='vtshop';b.type='button';b.className='btn g s';b.textContent=cfg().shopGps?'Cập nhật vị trí cửa hàng tại đây':'Đặt vị trí cửa hàng tại đây';fd.append(b);
+    b.onclick=async()=>{if(!confirm('Lấy vị trí hiện tại của máy này làm vị trí cửa hàng?'))return;try{const g=await locate();await api('saveSettings',{data:{shopGps:g}});cfg().shopGps=g;toast('Đã lưu vị trí cửa hàng');b.textContent='Cập nhật vị trí cửa hàng tại đây'}catch(e){toast(e.message)}}}
+  const st2=q('#tb [name=freeShip]'),noi=st2?st2.form||st2.closest('.card'):ol&&ol.closest('.card');if(noi&&(me().role==='admin'||st2)&&!q('#vtfees'))feeBox(noi);
   if(ol&&me().role==='admin'&&!q('#vtnv'))staffBox(ol.closest('.card'));
   qa('#jl .c:not([data-vt]),#tb .card:not([data-vt])').forEach(async el=>{const b=el.firstElementChild;if(!b||b.tagName!=='B')return;el.dataset.vt=1;const title=b.textContent,l=await jobsData(),m=l.filter(x=>x.type==='Giao hàng'&&x.title===title),j=m.find(x=>!x.done)||m[0];if(!j||!j.address)return;
     let items=[];try{items=JSON.parse(j.items)}catch(e){}
