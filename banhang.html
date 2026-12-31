@@ -369,7 +369,7 @@ function feeBox(card){
 }
 let tracking;
 function track(){if(tracking)return;const send=async()=>{if(!staff()||document.hidden)return;try{await api('viTriNV',{g:await locate()})}catch(e){}};tracking=setInterval(send,180000);send();
-  const n=document.createElement('div');n.textContent='📍 Đang chia sẻ vị trí của bạn với admin';n.style.cssText='position:fixed;left:8px;bottom:8px;font-size:12px;padding:4px 8px;background:#fff;color:#000;border:1px solid #999;border-radius:6px;z-index:9';document.body.append(n)}
+  const n=document.createElement('div');n.id='vtbadge';n.textContent='📍 Đang chia sẻ vị trí của bạn với admin';n.style.cssText='position:fixed;left:8px;bottom:8px;font-size:12px;padding:4px 8px;background:#fff;color:#000;border:1px solid #999;border-radius:6px;z-index:9';document.body.append(n)}
 function staffBox(card){const d=document.createElement('details');d.id='vtnv';d.innerHTML='<summary>Vị trí nhân viên, người giao</summary><div></div>';card.prepend(d);
   d.ontoggle=async()=>{if(!d.open)return;const o=d.lastChild;o.textContent='Đang tải…';try{const r=await api('viTriDS');o.innerHTML=r.list.map(x=>`<p><b>${h(x.name)}</b> · ${new Date(x.time).toLocaleString('vi-VN')}<br>${info(x.gps)}</p>`).join('')||'Chưa có vị trí.'}catch(e){o.textContent=e.message}}}
 window.vtStamp=async c=>{let g='';try{g=await locate()}catch(e){}const p=xy(g),x=c.getContext('2d'),s=Math.max(14,Math.round(c.width/34)),L=[new Date().toLocaleString('vi-VN'),p?`Vị trí: ${p[0]}, ${p[1]} (±${g.split(',')[2]}m)`:'Chưa có vị trí'];
@@ -388,7 +388,7 @@ function scan(){
   if(ol&&me().role==='admin'&&!q('#vtnv'))staffBox(ol.closest('.card'));
   qa('#jl .c:not([data-vt]),#tb .card:not([data-vt])').forEach(async el=>{const b=el.firstElementChild;if(!b||b.tagName!=='B')return;el.dataset.vt=1;const title=b.textContent,l=await jobsData(),m=l.filter(x=>x.type==='Giao hàng'&&x.title===title),j=m.find(x=>!x.done)||m[0];if(!j||!j.address)return;
     let items=[];try{items=JSON.parse(j.items)}catch(e){}
-    add(el,`${xy(j.gps)?info(j.gps):noLoc(j.address)}<br>${items.map(i=>`${h(i.name)} ×${h(i.qty)}`).join('<br>')}<br><b>${j.paid==='Đã thanh toán'?'Đã thanh toán, không thu tiền':'Cần thu '+vnd(Number(j.total)-Number(j.deposit||0))}</b>${sig(j)}`)});
+    const hop=add(el,`${xy(j.gps)?info(j.gps):noLoc(j.address)}<br>${items.filter(i=>i.qty>0).map(i=>`${h(i.name)} ×${h(i.qty)}`).join('<br>')}<br><b>${j.paid==='Đã thanh toán'?'Đã thanh toán, không thu tiền':'Cần thu '+vnd(Number(j.total)-Number(j.deposit||0))}</b>${sig(j)}`);const nut=el.querySelector(':scope>button');if(nut)nut.before(hop)});
 }
 let wait;new MutationObserver(()=>{clearTimeout(wait);wait=setTimeout(scan,150)}).observe(document.body,{childList:true,subtree:true});
 
@@ -408,4 +408,32 @@ if(st())setTimeout(()=>{if(!staff())locate().catch(()=>{})},2500);
 scan();
 })();
 </script>
+<style>
+.vt{display:block!important;background:none!important;border:0!important;box-shadow:none!important;padding:0!important;margin:6px 0 0!important;font-size:13px!important;line-height:1.55;text-align:left}
+#vtfees,#vtnv{padding:14px 18px!important;margin:0 0 12px!important;border-radius:14px!important}
+#vtfees summary,#vtnv summary{cursor:pointer;font-weight:700}
+#vtfees[open]{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px 14px;align-items:end}
+#vtfees summary{grid-column:1/-1}#vtfees label{display:flex;flex-direction:column;gap:4px;font-size:13px;margin:0}#vtfees input{width:100%;margin:0}
+#vtnv>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;margin-top:10px}#vtnv p{margin:0;padding:10px 12px;border:1px solid #dbe3f0;border-radius:12px}
+#vtbadge{left:auto!important;right:8px!important;opacity:.85;pointer-events:none;font-size:11px!important}
+#kh360{display:none!important}
+body{background:#f4f6fb!important}main{max-width:1180px!important;width:100%;padding:14px!important}
+.c{border-radius:14px!important;border:1px solid #e2e8f0!important;box-shadow:0 2px 10px -6px #10203f40!important;padding:16px!important;margin:0 0 12px!important}
+#ap>.tabs{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;background:#fff;padding:5px;border-radius:14px;border:1px solid #e2e8f0;position:sticky;top:8px;z-index:4;margin:0 0 14px!important}
+#ap>.tabs button{min-width:0;padding:10px 2px!important;border:0;font-size:14px;white-space:nowrap}
+#s1 input,#s1 select{margin:8px 0 0}#cf input{margin:0;min-width:0}
+@media(min-width:900px){#s1:not([hidden]){display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:0 14px;align-items:start;grid-template-rows:auto auto 1fr}
+#s1>*{grid-column:1}#s1>#cust{grid-column:2;grid-row:1/span 2}#s1>#pay{grid-column:2;grid-row:3}#s1>.c:has(#cf){grid-row:1}#s1>.c:has(#cart){grid-row:2/span 2}
+#s3:not([hidden]){display:grid;grid-template-columns:repeat(auto-fill,minmax(440px,1fr));gap:0 14px;align-items:start}}
+@media(max-width:700px){header{padding:8px 10px!important}header b{font-size:14px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+main{padding:10px 10px 90px!important}
+#ap>.tabs{position:fixed;left:0;right:0;bottom:0;top:auto;margin:0!important;border-radius:14px 14px 0 0;padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:4}
+#ap>.tabs button{font-size:11.5px}#vtbadge{bottom:72px!important}.tot{font-size:26px!important}}
+</style>
+<style>
+#vtfees[open]{display:block!important}#vtfees label{display:inline-flex!important;width:calc(33.33% - 12px)!important;margin:10px 12px 0 0!important;vertical-align:bottom}#vtfees button{margin:12px 8px 0 0!important}
+@media(max-width:700px){#vtfees label{width:100%!important;margin-right:0!important}}
+#s1>*{min-width:0!important;max-width:100%}#cf input{flex:1 1 0!important;width:0!important}
+</style>
+<style>@media(min-width:900px){#s1:not([hidden]){grid-template-areas:none!important}#s1>.c:has(#cf){grid-area:1/1/2/3!important}#s1>.c:has(#cart){grid-area:2/1/4/2!important}#s1>#cust{grid-area:2/2/3/3!important}#s1>#pay{grid-area:3/2/4/3!important}}</style>
 </body></html>
