@@ -388,7 +388,7 @@ function scan(){
   if(ol&&me().role==='admin'&&!q('#vtnv'))staffBox(ol.closest('.card'));
   qa('#jl .c:not([data-vt]),#tb .card:not([data-vt])').forEach(async el=>{const b=el.firstElementChild;if(!b||b.tagName!=='B')return;el.dataset.vt=1;const title=b.textContent,l=await jobsData(),m=l.filter(x=>x.type==='Giao hàng'&&x.title===title),j=m.find(x=>!x.done)||m[0];if(!j||!j.address)return;
     let items=[];try{items=JSON.parse(j.items)}catch(e){}
-    const hop=add(el,`${xy(j.gps)?info(j.gps):noLoc(j.address)}<br>${items.filter(i=>i.qty>0).map(i=>`${h(i.name)} ×${h(i.qty)}`).join('<br>')}<br><b>${j.paid==='Đã thanh toán'?'Đã thanh toán, không thu tiền':'Cần thu '+vnd(Number(j.total)-Number(j.deposit||0))}</b>${sig(j)}`);const nut=el.querySelector(':scope>button');if(nut)nut.before(hop)});
+    const hop=add(el,`${xy(j.gps)?info(j.gps):noLoc(j.address)}<br>${items.filter(i=>i.qty>0).map(i=>`${h(i.name)} ×${h(i.qty)}`).join('<br>')}<br><b>${j.paid==='Đã thanh toán'?'Đã thanh toán, không thu tiền':'Cần thu '+vnd(Number(j.total)-Number(j.deposit||0))}</b>${sig(j)}${j.paid!=='Đã thanh toán'&&!j.done&&el.closest('#jl')?`<br><button type="button" class="p w" data-thu="${h(j.orderId)}" data-tien="${Number(j.total)-Number(j.deposit||0)}">Thu tiền (thanh toán)</button>`:''}`);const nut=el.querySelector(':scope>button');if(nut)nut.before(hop)});
 }
 let wait;new MutationObserver(()=>{clearTimeout(wait);wait=setTimeout(scan,150)}).observe(document.body,{childList:true,subtree:true});
 
@@ -436,4 +436,12 @@ main{padding:10px 10px 90px!important}
 #s1>*{min-width:0!important;max-width:100%}#cf input{flex:1 1 0!important;width:0!important}
 </style>
 <style>@media(min-width:900px){#s1:not([hidden]){grid-template-areas:none!important}#s1>.c:has(#cf){grid-area:1/1/2/3!important}#s1>.c:has(#cart){grid-area:2/1/4/2!important}#s1>#cust{grid-area:2/2/3/3!important}#s1>#pay{grid-area:3/2/4/3!important}}</style>
+<script>/* Người giao thu tiền đơn chưa thanh toán */
+document.addEventListener('click',e=>{const b=e.target.closest('[data-thu]');if(!b)return;const id=b.dataset.thu,tien=Number(b.dataset.tien);let proof='';
+  modal(`<h3>Thu tiền đơn ${esc(id)}</h3><div class="tot">${vnd(tien)}</div><select id="pm"><option value="cash">Tiền mặt</option><option value="bank">Chuyển khoản</option></select><div id="pq"></div><label>Ảnh xác nhận (tiền mặt hoặc màn hình chuyển khoản)<input type="file" accept="image/*" capture="environment" id="pf"></label><button type="button" class="p w" id="pok" disabled>Xác nhận đã thu đủ</button><button type="button" class="w" id="phuy">Hủy</button>`);
+  const $=s=>document.querySelector('#mb '+s);$('#phuy').onclick=()=>close();
+  $('#pm').onchange=()=>{const u=$('#pm').value==='bank'&&qr(tien,id);$('#pq').innerHTML=u?`<img class="q" src="${esc(u)}" alt="Mã QR chuyển khoản">`:$('#pm').value==='bank'?'<p>Shop chưa cài tài khoản ngân hàng.</p>':''};
+  $('#pf').onchange=ev=>{const f=ev.target.files[0];if(!f)return;const im=new Image();im.onload=async()=>{try{const k=Math.min(1,1200/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);await vtStamp(c);proof=(await api('upload',{data:c.toDataURL('image/jpeg',.8).split(',')[1],mime:'image/jpeg',name:'thu'+Date.now()})).url;$('#pok').disabled=false;toast('Đã tải ảnh')}catch(x){toast(x.message)}};im.src=URL.createObjectURL(f)};
+  $('#pok').onclick=async()=>{$('#pok').disabled=true;try{await api('payOrder',{id,method:$('#pm').value,proof});close();toast('Đã ghi nhận thanh toán');await load().catch(()=>{});jobs()}catch(x){$('#pok').disabled=false;toast(x.message)}}});
+</script>
 </body></html>
